@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.notation import (
+from bhaashik.morph.notation import (
     convert_custom_record_to_hindi_monodix,
     convert_feature_record_to_hindi_monodix,
     convert_hindi_monodix_tags_to_features,

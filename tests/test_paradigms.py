@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.io.paradigms import DotPFormatParadigmReader
+from bhaashik.morph.io.paradigms import DotPFormatParadigmReader
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

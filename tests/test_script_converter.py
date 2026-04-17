@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from bhaashik_morph.util.monodix_script_converter import (
+from bhaashik.morph.util.monodix_script_converter import (
     MonodixScriptConverter,
     MonodixScriptConverterStreaming,
 )

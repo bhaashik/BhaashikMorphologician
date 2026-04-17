@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.fst import MonodixRuntime
+from bhaashik.morph.fst import MonodixRuntime
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

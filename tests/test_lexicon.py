@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.io.lexicon import CSVLexiconReader
+from bhaashik.morph.io.lexicon import CSVLexiconReader
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

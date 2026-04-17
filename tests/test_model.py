@@ -1,7 +1,7 @@
-from bhaashik_morph.model.analysis import MorphologicalAnalysis, MorphologicalUnit
-from bhaashik_morph.model.dictionary import MonolingualDictionary
-from bhaashik_morph.model.features import FeatureStructure
-from bhaashik_morph.model.paradigm import Lemma, WordForm
+from bhaashik.morph.model.analysis import MorphologicalAnalysis, MorphologicalUnit
+from bhaashik.morph.model.dictionary import MonolingualDictionary
+from bhaashik.morph.model.features import FeatureStructure
+from bhaashik.morph.model.paradigm import Lemma, WordForm
 
 
 def test_single_word_unit() -> None:

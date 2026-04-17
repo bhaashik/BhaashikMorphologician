@@ -1,0 +1,942 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+import tomllib
+
+import typer
+from rich import print as rprint
+
+from bhaashik.morph.io import (
+    ApertiumMonodixWriter,
+    CategoryTemplatePardefNaming,
+    CSVLexiconReader,
+    DotPFormatParadigmReader,
+    MarkdownFeatureStructureReader,
+    PardefStrategy,
+    VibhaktiHandling,
+)
+from bhaashik.morph.deploy import DesktopBuildConfig, build_pyinstaller_command, run_pyinstaller_build
+from bhaashik.morph.fst import MonodixRuntime
+from bhaashik.morph.notation import (
+    convert_custom_record_to_hindi_monodix,
+    convert_feature_record_to_hindi_monodix,
+    convert_hindi_monodix_tags_to_features,
+    extract_custom_records,
+    extract_hindi_monodix_bundles,
+    extract_hindi_monodix_tagset,
+    format_feature_bundle as format_notation_feature_bundle,
+    format_tag_bundle,
+    load_notation_mapping,
+    parse_feature_bundle,
+    parse_tag_bundle,
+)
+from bhaashik.morph.util.mappings import (
+    DEFAULT_MAPPINGS_DIR,
+    coverage_report,
+    extract_af_records,
+    format_feature_bundle,
+    load_mapping,
+    map_features,
+    parse_af_values_from_file,
+)
+from bhaashik.morph.util.monodix_script_converter import (
+    MonodixScriptConverter,
+    MonodixScriptConverterStreaming,
+)
+from bhaashik.morph.util.tam import TAMMapper
+from bhaashik.morph.util.validation import CombinedValidator
+from bhaashik.morph.util.dix_semantics import compare_dix_files, normalize_dix_file
+
+
+app = typer.Typer(
+    name="bhaashik-morph",
+    help="Bhaashik Morphologician CLI — morphological data tools for Indic languages.",
+    no_args_is_help=True,
+)
+
+
+def main() -> None:
+    app()
+
+
+# ---------------------------------------------------------------------------
+# Monodix building
+# ---------------------------------------------------------------------------
+
+
+@app.command("build-monodix")
+def cmd_build_monodix(
+    config: Optional[Path] = typer.Option(None, help="Optional TOML config file"),
+    language: Optional[str] = typer.Option(None, help="Language name for reporting"),
+    paradigm_dir: Optional[Path] = typer.Option(None, help="Directory containing .p files"),
+    lexicon_file: Optional[Path] = typer.Option(None, help="Lexicon CSV/TXT file"),
+    feature_source: Optional[Path] = typer.Option(
+        None, help="Feature structure source file or project directory"
+    ),
+    fallback_paradigm_dir: Optional[list[Path]] = typer.Option(
+        None, help="Additional paradigm directories searched for missing categories"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Output .dix path"),
+    tam_mapping: Optional[Path] = typer.Option(None, help="Optional TAM mapping TSV/MD file"),
+    script: Optional[str] = typer.Option(None, help="Script name for alphabet generation"),
+    pardef_strategy: Optional[str] = typer.Option(
+        None,
+        help=f"Pardef grouping strategy. Choices: {[s.value for s in PardefStrategy]}",
+    ),
+    category_template_pardef_naming: Optional[str] = typer.Option(
+        None,
+        help=f"Naming scheme for CATEGORY_TEMPLATE pardefs. Choices: {[m.value for m in CategoryTemplatePardefNaming]}",
+    ),
+    vibhakti_mode: Optional[str] = typer.Option(
+        None,
+        help=f"Vibhakti handling mode. Choices: {[m.value for m in VibhaktiHandling]}",
+    ),
+    include_alphabet: Optional[bool] = typer.Option(
+        None, "--include-alphabet/--no-include-alphabet", help="Include alphabet block in output"
+    ),
+) -> None:
+    """Build an Apertium monodix from paradigms, lexicon, and feature structures."""
+    cfg = load_config(config) if config else {}
+
+    _language = resolve_setting(language, cfg, "language", "Bhojpuri")
+    _paradigm_dir = Path(
+        resolve_setting(
+            paradigm_dir,
+            cfg,
+            "paradigm_dir",
+            "input/Bhojpuri-Magahi-and-Maithili-Linguistic-Resources/bhojpuri/paradigms",
+        )
+    )
+    _lexicon_file = Path(
+        resolve_setting(
+            lexicon_file,
+            cfg,
+            "lexicon_file",
+            "input/Bhojpuri-Magahi-and-Maithili-Linguistic-Resources/bhojpuri/lexicon.txt",
+        )
+    )
+    _feature_source = Path(resolve_setting(feature_source, cfg, "feature_source", "."))
+    _fallback_paradigm_dirs = resolve_setting(
+        fallback_paradigm_dir,
+        cfg,
+        "fallback_paradigm_dirs",
+        [],
+    )
+    _output = Path(resolve_setting(output, cfg, "output", "output/bhojpuri-monodix.dix"))
+    _script_name = resolve_setting(script, cfg, "script", "WX")
+    _pardef_strategy = resolve_setting(pardef_strategy, cfg, "pardef_strategy", "LEXICON_STEM_SUFFIX")
+    _vibhakti_mode = resolve_setting(vibhakti_mode, cfg, "vibhakti_mode", "ATTACHED")
+    _category_template_pardef_naming = resolve_setting(
+        category_template_pardef_naming,
+        cfg,
+        "category_template_pardef_naming",
+        "STEM_SUFFIX",
+    )
+    _include_alphabet = resolve_setting(include_alphabet, cfg, "include_alphabet", True)
+    _tam_mapping_path = resolve_setting(tam_mapping, cfg, "tam_mapping", None)
+
+    fs_reader = MarkdownFeatureStructureReader()
+    paradigm_reader = DotPFormatParadigmReader()
+    lexicon_reader = CSVLexiconReader()
+
+    fs_map = fs_reader.read_feature_structures(_feature_source)
+    form_count_provider = FormCountProvider(fs_map)
+    categories = paradigm_reader.load_paradigms_with_fallback(
+        _paradigm_dir,
+        form_count_provider,
+        [Path(p) for p in normalize_path_list(_fallback_paradigm_dirs)],
+    )
+    lexicon = lexicon_reader.read_lexicon(_lexicon_file)
+
+    if _tam_mapping_path:
+        tam_mapper = TAMMapper("BMM", "Hindi")
+        tam_mapper.load_mappings_from_file(Path(_tam_mapping_path))
+    else:
+        tam_mapper = TAMMapper.create_default_bmm_to_hindi_mapper()
+
+    writer = ApertiumMonodixWriter(
+        tam_mapper=tam_mapper,
+        script_name=str(_script_name),
+        pardef_strategy=PardefStrategy[str(_pardef_strategy)],
+        category_template_pardef_naming=CategoryTemplatePardefNaming[
+            str(_category_template_pardef_naming)
+        ],
+        vibhakti_handling=VibhaktiHandling[str(_vibhakti_mode)],
+        include_alphabet=bool(_include_alphabet),
+    )
+    writer.write_dictionary(_output, categories, fs_map, lexicon)
+
+    rprint("[bold green]=== Generation Summary ===[/bold green]")
+    rprint(f"Language: {_language}")
+    rprint(f"Paradigm categories: {len(categories)}")
+    rprint(f"Lexicon entries: {len(lexicon)}")
+    rprint(f"Output: {_output.resolve()}")
+
+
+# ---------------------------------------------------------------------------
+# Monodix validation & normalization
+# ---------------------------------------------------------------------------
+
+
+@app.command("validate-dix")
+def cmd_validate_dix(
+    input: Path = typer.Argument(..., help="Path to the .dix file"),
+    lt_comp: bool = typer.Option(False, "--lt-comp", help="Also run lt-comp validation if installed"),
+) -> None:
+    """Validate a .dix file structurally and optionally with lt-comp."""
+    run_validate_dix(input, lt_comp)
+
+
+@app.command("normalize-dix")
+def cmd_normalize_dix(
+    input: Path = typer.Argument(..., help="Input .dix file"),
+    output: Path = typer.Argument(..., help="Output normalized .dix file"),
+) -> None:
+    """Write a normalized .dix file with sorted semantic structure."""
+    run_normalize_dix(input, output)
+
+
+@app.command("compare-dix")
+def cmd_compare_dix(
+    left: Path = typer.Argument(..., help="First .dix file"),
+    right: Path = typer.Argument(..., help="Second .dix file"),
+) -> None:
+    """Compare two .dix files semantically after normalization."""
+    run_compare_dix(left, right)
+
+
+# ---------------------------------------------------------------------------
+# Monodix runtime: analyze & generate
+# ---------------------------------------------------------------------------
+
+
+@app.command("analyze-monodix")
+def cmd_analyze_monodix(
+    dix: Path = typer.Argument(..., help="Monodix .dix file"),
+    surface: str = typer.Argument(..., help="Surface form to analyze"),
+    pyfoma: bool = typer.Option(False, "--pyfoma", help="Use the pyfoma exact transducer where available"),
+) -> None:
+    """Analyze a surface form against a monodix file."""
+    run_analyze_monodix(dix, surface, pyfoma)
+
+
+@app.command("generate-monodix")
+def cmd_generate_monodix(
+    dix: Path = typer.Argument(..., help="Monodix .dix file"),
+    lemma: str = typer.Argument(..., help="Lemma to generate from"),
+    tags: Optional[str] = typer.Option(None, "--tags", help="Optional tag bundle such as n|m|sg"),
+    pyfoma: bool = typer.Option(False, "--pyfoma", help="Use the pyfoma exact transducer where available"),
+) -> None:
+    """Generate forms from a lemma and optional tag bundle against a monodix file."""
+    run_generate_monodix(dix, lemma, tags, pyfoma)
+
+
+# ---------------------------------------------------------------------------
+# Script conversion
+# ---------------------------------------------------------------------------
+
+
+@app.command("convert-monodix-script")
+def cmd_convert_monodix_script(
+    input: Path = typer.Argument(..., help="Input WX .dix file"),
+    output: Path = typer.Argument(..., help="Output converted .dix file"),
+    target_script: str = typer.Argument(..., help="Target script name"),
+    streaming: bool = typer.Option(False, "--streaming", help="Use line-by-line streaming conversion"),
+) -> None:
+    """Convert a WX monodix file to a target script."""
+    run_convert_monodix_script(input, output, target_script, streaming)
+
+
+# ---------------------------------------------------------------------------
+# Notation and feature mapping
+# ---------------------------------------------------------------------------
+
+
+@app.command("custom-to-hindi-monodix")
+def cmd_custom_to_hindi_monodix(
+    input: Path = typer.Argument(..., help="Input file containing af='...' records"),
+    mapping: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "CustomToHindiMonodix.toml", help="Editable TOML mapping file"
+    ),
+    tagset: Path = typer.Option(
+        Path("input/hindi/apertium-hin.hin.dix"), help="Hindi monodix .dix used for tag validation"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Optional output path"),
+) -> None:
+    """Convert custom AF-style notation to Hindi monodix tag bundles."""
+    run_custom_to_hindi_monodix(input, mapping, tagset, output)
+
+
+@app.command("hindi-monodix-to-cpg")
+def cmd_hindi_monodix_to_cpg(
+    input: Path = typer.Argument(..., help="Input file with one tag bundle per line"),
+    mapping: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "HindiMonodixToCPG.toml", help="Editable TOML mapping file"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Optional output path"),
+) -> None:
+    """Convert Hindi monodix tag bundles to CPG-style feature bundles."""
+    run_hindi_monodix_to_cpg(input, mapping, output)
+
+
+@app.command("hindi-monodix-to-ud")
+def cmd_hindi_monodix_to_ud(
+    input: Path = typer.Argument(..., help="Input file with one tag bundle per line"),
+    mapping: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "HindiMonodixToUD.toml", help="Editable TOML mapping file"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Optional output path"),
+) -> None:
+    """Convert Hindi monodix tag bundles to UD-style UPOS/FEATS bundles."""
+    run_hindi_monodix_to_ud(input, mapping, output)
+
+
+@app.command("ud-to-hindi-monodix")
+def cmd_ud_to_hindi_monodix(
+    input: Path = typer.Argument(..., help="Input file with one feature bundle per line"),
+    mapping: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "UDToHindiMonodix.toml", help="Editable TOML mapping file"
+    ),
+    tagset: Path = typer.Option(
+        Path("input/hindi/apertium-hin.hin.dix"), help="Hindi monodix .dix used for tag validation"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Optional output path"),
+) -> None:
+    """Convert UD-style UPOS/FEATS bundles to Hindi monodix tag bundles."""
+    run_feature_bundles_to_hindi_monodix(input, mapping, tagset, output)
+
+
+@app.command("cpg-to-hindi-monodix")
+def cmd_cpg_to_hindi_monodix(
+    input: Path = typer.Argument(..., help="Input file with one feature bundle per line"),
+    mapping: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "CPGToHindiMonodix.toml", help="Editable TOML mapping file"
+    ),
+    tagset: Path = typer.Option(
+        Path("input/hindi/apertium-hin.hin.dix"), help="Hindi monodix .dix used for tag validation"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Optional output path"),
+) -> None:
+    """Convert CPG-style feature bundles to Hindi monodix tag bundles."""
+    run_feature_bundles_to_hindi_monodix(input, mapping, tagset, output)
+
+
+@app.command("map-af")
+def cmd_map_af(
+    input: Path = typer.Argument(..., help="Input file containing af='...' entries"),
+    mapping: Path = typer.Option(..., help="Path to the TOML mapping file to apply"),
+    output: Optional[Path] = typer.Option(None, help="Optional output TSV path"),
+) -> None:
+    """Map AF bundles using a TOML mapping file editable in a text editor."""
+    run_map_af(input, mapping, output)
+
+
+# ---------------------------------------------------------------------------
+# Mapping inspection & coverage
+# ---------------------------------------------------------------------------
+
+
+@app.command("list-mappings")
+def cmd_list_mappings(
+    mapping_dir: Path = typer.Option(DEFAULT_MAPPINGS_DIR, help="Directory containing TOML mapping files"),
+) -> None:
+    """List available mapping files in the repo mappings directory."""
+    run_list_mappings(mapping_dir)
+
+
+@app.command("list-hindi-monodix-tags")
+def cmd_list_hindi_monodix_tags(
+    input: Path = typer.Argument(..., help="Hindi monodix .dix file"),
+) -> None:
+    """List the verified Hindi monodix tags from a .dix file."""
+    run_list_hindi_monodix_tags(input)
+
+
+@app.command("mapping-coverage")
+def cmd_mapping_coverage(
+    input: Path = typer.Argument(..., help="Input file containing af='...' entries"),
+    mapping: Path = typer.Option(..., help="Path to the TOML mapping file to inspect"),
+) -> None:
+    """Report mapped vs unmapped values for a TOML mapping file."""
+    run_mapping_coverage(input, mapping)
+
+
+@app.command("audit-hindi-notation")
+def cmd_audit_hindi_notation(
+    dix: Path = typer.Option(
+        Path("input/hindi/apertium-hin.hin.dix"), help="Verified Hindi monodix .dix file"
+    ),
+    hindi_to_ud: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "HindiMonodixToUD.toml", help="Hindi monodix to UD mapping"
+    ),
+    ud_to_hindi: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "UDToHindiMonodix.toml", help="UD to Hindi monodix mapping"
+    ),
+    hindi_to_cpg: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "HindiMonodixToCPG.toml", help="Hindi monodix to CPG mapping"
+    ),
+    cpg_to_hindi: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "CPGToHindiMonodix.toml", help="CPG to Hindi monodix mapping"
+    ),
+    output: Optional[Path] = typer.Option(None, help="Optional output report path"),
+) -> None:
+    """Audit Hindi monodix <-> UD/CPG mappings against a verified Hindi .dix file."""
+    run_audit_hindi_notation(dix, hindi_to_ud, ud_to_hindi, hindi_to_cpg, cpg_to_hindi, output)
+
+
+# ---------------------------------------------------------------------------
+# Desktop packaging
+# ---------------------------------------------------------------------------
+
+
+@app.command("build-desktop-client")
+def cmd_build_desktop_client(
+    name: str = typer.Option("BhaashikMorphologician", help="Application name for the native bundle"),
+    script: Path = typer.Option(
+        Path("src/bhaashik/morph/ui/app.py"), help="UI entry script to package"
+    ),
+    dist_dir: Path = typer.Option(Path("dist"), help="Output directory for packaged artifacts"),
+    work_dir: Path = typer.Option(Path("build/pyinstaller"), help="PyInstaller work directory"),
+    spec_dir: Path = typer.Option(
+        Path("build/pyinstaller-spec"), help="PyInstaller spec output directory"
+    ),
+    icon: Optional[Path] = typer.Option(None, help="Optional application icon"),
+    onefile: bool = typer.Option(False, "--onefile", help="Build a single-file executable"),
+    console: bool = typer.Option(False, "--console", help="Keep a console window instead of windowed mode"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print the PyInstaller command without executing"),
+) -> None:
+    """Build a standalone desktop client bundle with PyInstaller."""
+    config = DesktopBuildConfig(
+        name=name,
+        script_path=script,
+        dist_dir=dist_dir,
+        work_dir=work_dir,
+        spec_dir=spec_dir,
+        onefile=onefile,
+        windowed=not console,
+        icon_path=icon,
+        add_data=[
+            (Path("mappings"), "mappings"),
+            (Path("input"), "input"),
+            (Path("reports"), "reports"),
+        ],
+        hidden_imports=[
+            "bhaashik.morph.ui.window",
+            "bhaashik.morph.ui.app",
+            "PySide6.QtCore",
+            "PySide6.QtGui",
+            "PySide6.QtWidgets",
+        ],
+        collect_submodules=["bhaashik.morph"],
+    )
+
+    command = build_pyinstaller_command(config)
+    if dry_run:
+        rprint(" ".join(str(part) for part in command))
+        return
+
+    result = run_pyinstaller_build(config)
+    if result.stdout:
+        rprint(result.stdout)
+    if result.stderr:
+        rprint(result.stderr)
+
+
+@app.command("package-desktop-release")
+def cmd_package_desktop_release(
+    bundle_dir: Path = typer.Option(
+        Path("dist/BhaashikMorphologician"), help="Native bundle directory produced by PyInstaller"
+    ),
+    release_dir: Path = typer.Option(
+        Path("release/linux/BhaashikMorphologician"), help="Output release directory"
+    ),
+) -> None:
+    """Assemble a release directory around a built native desktop bundle."""
+    run_package_desktop_release(bundle_dir, release_dir)
+
+
+# ---------------------------------------------------------------------------
+# Business logic (run_* functions — unchanged from argparse version)
+# ---------------------------------------------------------------------------
+
+
+def run_validate_dix(input_path: Path, run_lt_comp: bool) -> None:
+    xml_report, lt_report = CombinedValidator().validate(input_path, run_lt_comp=run_lt_comp)
+    rprint("[bold]=== XML Validation ===[/bold]")
+    if xml_report.ok:
+        rprint("[green]OK[/green]")
+    else:
+        for issue in xml_report.issues:
+            rprint(f"{issue.severity.upper()}: {issue.message}")
+
+    if lt_report is not None:
+        rprint("[bold]=== lt-comp Validation ===[/bold]")
+        if lt_report.ok:
+            rprint("[green]OK[/green]")
+        else:
+            for issue in lt_report.issues:
+                rprint(f"{issue.severity.upper()}: {issue.message}")
+            if lt_report.lt_comp_output:
+                rprint(lt_report.lt_comp_output)
+
+
+def run_convert_monodix_script(
+    input_path: Path, output_path: Path, target_script: str, streaming: bool
+) -> None:
+    if streaming:
+        MonodixScriptConverterStreaming().convert_file(input_path, output_path, target_script)
+    else:
+        MonodixScriptConverter().convert_file(input_path, output_path, target_script)
+
+
+def run_compare_dix(left_path: Path, right_path: Path) -> None:
+    report = compare_dix_files(left_path, right_path)
+    if report.equivalent:
+        rprint("[green]SEMANTICALLY_EQUIVALENT[/green]")
+        return
+    rprint("[yellow]SEMANTICALLY_DIFFERENT[/yellow]")
+    for diff in report.differences:
+        rprint(f"{diff.section}: {diff.message}")
+
+
+def run_normalize_dix(input_path: Path, output_path: Path) -> None:
+    normalize_dix_file(input_path, output_path)
+
+
+def run_analyze_monodix(dix_path: Path, surface: str, use_pyfoma: bool) -> None:
+    runtime = MonodixRuntime.from_monodix(dix_path, build_pyfoma_index=use_pyfoma)
+    if use_pyfoma:
+        for analysis in runtime.analyze_with_pyfoma(surface):
+            rprint(analysis)
+        return
+    for analysis in runtime.analyze(surface):
+        rprint(
+            "\t".join(
+                [
+                    analysis.surface,
+                    analysis.lemma,
+                    analysis.tag_bundle,
+                    analysis.pardef_name,
+                    analysis.section,
+                ]
+            )
+        )
+
+
+def run_generate_monodix(
+    dix_path: Path,
+    lemma: str,
+    tags: str | None,
+    use_pyfoma: bool,
+) -> None:
+    runtime = MonodixRuntime.from_monodix(dix_path, build_pyfoma_index=use_pyfoma)
+    if use_pyfoma:
+        analysis_string = lemma if not tags else f"{lemma}<{'><'.join(tags.split('|'))}>"
+        for surface in runtime.generate_with_pyfoma(analysis_string):
+            rprint(surface)
+        return
+    for generation in runtime.generate(lemma, tags):
+        rprint(
+            "\t".join(
+                [
+                    generation.surface,
+                    generation.lemma,
+                    generation.tag_bundle,
+                    generation.pardef_name,
+                    generation.section,
+                ]
+            )
+        )
+
+
+def run_package_desktop_release(bundle_dir: Path, release_dir: Path) -> None:
+    import shutil
+
+    bundle_dir = bundle_dir.resolve()
+    release_dir = release_dir.resolve()
+
+    if not bundle_dir.exists():
+        raise typer.BadParameter(f"Bundle directory not found: {bundle_dir}")
+
+    if release_dir.exists():
+        shutil.rmtree(release_dir)
+    release_dir.mkdir(parents=True, exist_ok=True)
+
+    shutil.copytree(bundle_dir, release_dir / bundle_dir.name)
+
+    packaging_root = Path("packaging/linux").resolve()
+    applications_dir = release_dir / "share" / "applications"
+    metainfo_dir = release_dir / "share" / "metainfo"
+    icons_dir = release_dir / "share" / "icons" / "hicolor" / "scalable" / "apps"
+    applications_dir.mkdir(parents=True, exist_ok=True)
+    metainfo_dir.mkdir(parents=True, exist_ok=True)
+    icons_dir.mkdir(parents=True, exist_ok=True)
+
+    shutil.copy2(
+        packaging_root / "bhaashik-morphologician.desktop",
+        applications_dir / "bhaashik-morphologician.desktop",
+    )
+    shutil.copy2(
+        packaging_root / "org.bhaashik.Morphologician.appdata.xml",
+        metainfo_dir / "org.bhaashik.Morphologician.appdata.xml",
+    )
+    shutil.copy2(Path("assets/icon.svg").resolve(), icons_dir / "bhaashik-morphologician.svg")
+
+    launcher = release_dir / "run-bhaashik-morphologician.sh"
+    launcher.write_text(
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
+        'exec "$SCRIPT_DIR/BhaashikMorphologician/BhaashikMorphologician" "$@"\n',
+        encoding="utf-8",
+    )
+    launcher.chmod(0o755)
+    rprint(str(release_dir))
+
+
+def run_map_af(input_path: Path, mapping_path: Path, output_path: Path | None) -> None:
+    mapping = load_mapping(mapping_path)
+    text = input_path.read_text(encoding="utf-8", errors="ignore")
+    rows: list[str] = []
+
+    for record in extract_af_records(text):
+        raw_af = ",".join(
+            record.get(slot, "")
+            for slot in ["lemma", "pos", "gend", "num", "per", "vib", "tam", "tam2"]
+        ).rstrip(",")
+        result = map_features(record, mapping)
+        rows.append(f"{raw_af}\t{format_feature_bundle(result.features)}")
+
+    output_text = "\n".join(rows)
+    if output_path:
+        output_path.write_text(output_text + "\n", encoding="utf-8")
+    else:
+        rprint(output_text)
+
+
+def run_mapping_coverage(input_path: Path, mapping_path: Path) -> None:
+    mapping = load_mapping(mapping_path)
+    report = coverage_report(parse_af_values_from_file(input_path), mapping)
+    rprint(f"[bold]=== Coverage for {mapping_path.name} ===[/bold]")
+    for slot, data in report.items():
+        total = data["total"]
+        known = data["known"]
+        unknown = total - known
+        rprint(f"{slot}: mapped {known}/{total} ({unknown} unmapped)")
+        unknown_top = data["unknown_top"]
+        if unknown_top:
+            summary = ", ".join(f"{value}({count})" for value, count in unknown_top)
+            rprint(f"  top unknown: {summary}")
+
+
+def run_list_mappings(mapping_dir: Path) -> None:
+    if not mapping_dir.exists():
+        return
+    for path in sorted(mapping_dir.glob("*.toml")):
+        rprint(str(path))
+
+
+def run_list_hindi_monodix_tags(input_path: Path) -> None:
+    tagset = extract_hindi_monodix_tagset(input_path)
+    for tag in sorted(tagset.tags):
+        rprint(tag)
+
+
+def run_audit_hindi_notation(
+    dix_path: Path,
+    hindi_to_ud_path: Path,
+    ud_to_hindi_path: Path,
+    hindi_to_cpg_path: Path,
+    cpg_to_hindi_path: Path,
+    output_path: Path | None,
+) -> None:
+    tagset = extract_hindi_monodix_tagset(dix_path)
+    bundles = extract_hindi_monodix_bundles(dix_path)
+    unique_bundles = _stable_unique_bundles(bundles)
+
+    hindi_to_ud = load_notation_mapping(hindi_to_ud_path)
+    ud_to_hindi = load_notation_mapping(ud_to_hindi_path)
+    hindi_to_cpg = load_notation_mapping(hindi_to_cpg_path)
+    cpg_to_hindi = load_notation_mapping(cpg_to_hindi_path)
+
+    lines = [
+        f"dix: {dix_path}",
+        f"verified_tags: {len(tagset.tags)}",
+        f"bundle_count: {len(bundles)}",
+        f"unique_bundles: {len(unique_bundles)}",
+        "",
+    ]
+    lines.extend(
+        _audit_mapping_direction(
+            name="Hindi monodix -> UD",
+            bundles=unique_bundles,
+            forward_mapping=hindi_to_ud,
+            reverse_mapping=ud_to_hindi,
+            tagset=tagset,
+        )
+    )
+    lines.append("")
+    lines.extend(
+        _audit_mapping_direction(
+            name="Hindi monodix -> CPG",
+            bundles=unique_bundles,
+            forward_mapping=hindi_to_cpg,
+            reverse_mapping=cpg_to_hindi,
+            tagset=tagset,
+        )
+    )
+
+    output_text = "\n".join(lines)
+    if output_path:
+        output_path.write_text(output_text + "\n", encoding="utf-8")
+    else:
+        rprint(output_text)
+
+
+def run_custom_to_hindi_monodix(
+    input_path: Path,
+    mapping_path: Path,
+    tagset_path: Path,
+    output_path: Path | None,
+) -> None:
+    text = input_path.read_text(encoding="utf-8", errors="ignore")
+    mapping = load_notation_mapping(mapping_path)
+    tagset = extract_hindi_monodix_tagset(tagset_path)
+    rows: list[str] = []
+
+    for record in extract_custom_records(text):
+        raw_af = ",".join(
+            record.get(slot, "")
+            for slot in ["lemma", "pos", "gender", "number", "person", "case", "vib", "tam"]
+        ).rstrip(",")
+        result = convert_custom_record_to_hindi_monodix(record, mapping, tagset=tagset)
+        bundle = format_tag_bundle(result.tags)
+        notes: list[str] = []
+        if result.unknown:
+            notes.append(
+                "unknown="
+                + ",".join(f"{slot}:{value}" for slot, value in result.unknown)
+            )
+        if result.invalid_tags:
+            notes.append("invalid=" + ",".join(result.invalid_tags))
+        row = "\t".join(part for part in [raw_af, bundle, ";".join(notes)] if part != "")
+        rows.append(row)
+
+    output_text = "\n".join(rows)
+    if output_path:
+        output_path.write_text(output_text + "\n", encoding="utf-8")
+    else:
+        rprint(output_text)
+
+
+def run_hindi_monodix_to_cpg(
+    input_path: Path,
+    mapping_path: Path,
+    output_path: Path | None,
+) -> None:
+    mapping = load_notation_mapping(mapping_path)
+    rows: list[str] = []
+
+    for raw_line in input_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        bundle = line.split("\t")[-1]
+        tags = parse_tag_bundle(bundle)
+        result = convert_hindi_monodix_tags_to_features(tags, mapping)
+        notes = ""
+        if result.unknown:
+            notes = "unknown=" + ",".join(value for _, value in result.unknown)
+        row = "\t".join(
+            part
+            for part in [bundle, format_notation_feature_bundle(result.features), notes]
+            if part != ""
+        )
+        rows.append(row)
+
+    output_text = "\n".join(rows)
+    if output_path:
+        output_path.write_text(output_text + "\n", encoding="utf-8")
+    else:
+        rprint(output_text)
+
+
+def run_hindi_monodix_to_ud(
+    input_path: Path,
+    mapping_path: Path,
+    output_path: Path | None,
+) -> None:
+    mapping = load_notation_mapping(mapping_path)
+    rows: list[str] = []
+
+    for raw_line in input_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        bundle = line.split("\t")[-1]
+        tags = parse_tag_bundle(bundle)
+        result = convert_hindi_monodix_tags_to_features(tags, mapping)
+        notes = ""
+        if result.unknown:
+            notes = "unknown=" + ",".join(value for _, value in result.unknown)
+        row = "\t".join(
+            part
+            for part in [bundle, format_notation_feature_bundle(result.features), notes]
+            if part != ""
+        )
+        rows.append(row)
+
+    output_text = "\n".join(rows)
+    if output_path:
+        output_path.write_text(output_text + "\n", encoding="utf-8")
+    else:
+        rprint(output_text)
+
+
+def run_feature_bundles_to_hindi_monodix(
+    input_path: Path,
+    mapping_path: Path,
+    tagset_path: Path,
+    output_path: Path | None,
+) -> None:
+    mapping = load_notation_mapping(mapping_path)
+    tagset = extract_hindi_monodix_tagset(tagset_path)
+    rows: list[str] = []
+
+    for raw_line in input_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        bundle = line.split("\t")[-1]
+        features = parse_feature_bundle(bundle)
+        result = convert_feature_record_to_hindi_monodix(features, mapping, tagset=tagset)
+        notes: list[str] = []
+        if result.unknown:
+            notes.append(
+                "unknown="
+                + ",".join(f"{slot}:{value}" for slot, value in result.unknown)
+            )
+        if result.invalid_tags:
+            notes.append("invalid=" + ",".join(result.invalid_tags))
+        row = "\t".join(
+            part for part in [bundle, format_tag_bundle(result.tags), ";".join(notes)] if part != ""
+        )
+        rows.append(row)
+
+    output_text = "\n".join(rows)
+    if output_path:
+        output_path.write_text(output_text + "\n", encoding="utf-8")
+    else:
+        rprint(output_text)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def load_config(path: Path) -> dict:
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def resolve_setting(cli_value, config: dict, key: str, default):
+    if cli_value is not None:
+        return cli_value
+    if key in config:
+        return config[key]
+    return default
+
+
+def normalize_path_list(value) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(item) for item in value if str(item)]
+    return [str(value)]
+
+
+def _stable_unique_bundles(bundles: list[list[str]]) -> list[list[str]]:
+    seen: set[tuple[str, ...]] = set()
+    result: list[list[str]] = []
+    for bundle in bundles:
+        key = tuple(bundle)
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(bundle)
+    return result
+
+
+def _audit_mapping_direction(
+    name: str,
+    bundles: list[list[str]],
+    forward_mapping: dict,
+    reverse_mapping: dict,
+    tagset,
+) -> list[str]:
+    forward_unknown_tags: set[str] = set()
+    reverse_unknown_pairs: set[tuple[str, str]] = set()
+    reverse_invalid_tags: set[str] = set()
+    roundtrip_changed: list[tuple[str, str]] = []
+    exact_roundtrip = 0
+
+    for bundle in bundles:
+        forward = convert_hindi_monodix_tags_to_features(bundle, forward_mapping)
+        for _, value in forward.unknown:
+            forward_unknown_tags.add(value)
+
+        reverse = convert_feature_record_to_hindi_monodix(
+            forward.features,
+            reverse_mapping,
+            tagset=tagset,
+        )
+        for pair in reverse.unknown:
+            reverse_unknown_pairs.add(pair)
+        for tag in reverse.invalid_tags:
+            reverse_invalid_tags.add(tag)
+
+        original = format_tag_bundle(bundle)
+        roundtrip = format_tag_bundle(reverse.tags)
+        if original == roundtrip:
+            exact_roundtrip += 1
+        elif len(roundtrip_changed) < 10:
+            roundtrip_changed.append((original, roundtrip))
+
+    lines = [
+        f"[{name}]",
+        f"forward_unknown_tag_count: {len(forward_unknown_tags)}",
+        "forward_unknown_tags: "
+        + (", ".join(sorted(forward_unknown_tags)) if forward_unknown_tags else "-"),
+        f"reverse_unknown_feature_count: {len(reverse_unknown_pairs)}",
+        "reverse_unknown_features: "
+        + (
+            ", ".join(f"{slot}={value}" for slot, value in sorted(reverse_unknown_pairs))
+            if reverse_unknown_pairs
+            else "-"
+        ),
+        f"reverse_invalid_tag_count: {len(reverse_invalid_tags)}",
+        "reverse_invalid_tags: "
+        + (", ".join(sorted(reverse_invalid_tags)) if reverse_invalid_tags else "-"),
+        f"exact_roundtrip_bundles: {exact_roundtrip}/{len(bundles)}",
+    ]
+
+    if roundtrip_changed:
+        lines.append("roundtrip_examples:")
+        for original, roundtrip in roundtrip_changed:
+            lines.append(f"  {original} -> {roundtrip}")
+
+    return lines
+
+
+class FormCountProvider:
+    def __init__(self, fs_map) -> None:
+        self.fs_map = fs_map
+        self.category_names = fs_map.paradigm_category_names
+
+    def __call__(self, name: str) -> int:
+        return self.fs_map.get_word_form_count(name)
+
+
+if __name__ == "__main__":
+    main()

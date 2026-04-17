@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from bhaashik_morph.deploy import DesktopBuildConfig, build_pyinstaller_command
+from bhaashik.morph.deploy import DesktopBuildConfig, build_pyinstaller_command
 
 
 def test_build_pyinstaller_command_contains_core_flags() -> None:
     config = DesktopBuildConfig(
         name="MorphClient",
-        script_path=Path("src/bhaashik_morph/ui/app.py"),
+        script_path=Path("src/bhaashik/morph/ui/app.py"),
         dist_dir=Path("dist"),
         work_dir=Path("build/work"),
         spec_dir=Path("build/spec"),
@@ -14,8 +14,8 @@ def test_build_pyinstaller_command_contains_core_flags() -> None:
             (Path("mappings"), "mappings"),
             (Path("input"), "input"),
         ],
-        hidden_imports=["bhaashik_morph.ui.window"],
-        collect_submodules=["PySide6", "bhaashik_morph"],
+        hidden_imports=["bhaashik.morph.ui.window"],
+        collect_submodules=["PySide6", "bhaashik.morph"],
     )
 
     command = build_pyinstaller_command(config)
@@ -26,8 +26,8 @@ def test_build_pyinstaller_command_contains_core_flags() -> None:
     assert "--name MorphClient" in command_text
     assert "--windowed" in command_text
     assert "--onedir" in command_text
-    assert "src/bhaashik_morph/ui/app.py" in command_text
-    assert "--hidden-import bhaashik_morph.ui.window" in command_text
+    assert "src/bhaashik/morph/ui/app.py" in command_text
+    assert "--hidden-import bhaashik.morph.ui.window" in command_text
     assert "--collect-submodules PySide6" in command_text
 
 

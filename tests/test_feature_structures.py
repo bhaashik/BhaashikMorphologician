@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.io.feature_structures import MarkdownFeatureStructureReader
+from bhaashik.morph.io.feature_structures import MarkdownFeatureStructureReader
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

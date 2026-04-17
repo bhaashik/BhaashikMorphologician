@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from argparse import Namespace
 from pathlib import Path
 
-from bhaashik_morph.cli.main import run_build_monodix
+from typer.testing import CliRunner
+
+from bhaashik.morph.cli.main import app
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
+runner = CliRunner()
 
 
 def test_run_build_monodix_from_cli_args(tmp_path: Path) -> None:
@@ -17,25 +19,27 @@ def test_run_build_monodix_from_cli_args(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    args = Namespace(
-        config=None,
-        language="Bhojpuri",
-        paradigm_dir=paradigm_dir,
-        lexicon_file=FIXTURES_DIR / "sample_lexicon.csv",
-        feature_source=FIXTURES_DIR / "sample_feature_structures_structured.md",
-        fallback_paradigm_dir=None,
-        output=tmp_path / "sample.dix",
-        tam_mapping=FIXTURES_DIR / "sample_tam_mapping.tsv",
-        script="WX",
-        pardef_strategy="LEXICON_STEM_SUFFIX",
-        category_template_pardef_naming="STEM_SUFFIX",
-        vibhakti_mode="ATTACHED",
-        include_alphabet=False,
+    output_path = tmp_path / "sample.dix"
+    result = runner.invoke(
+        app,
+        [
+            "build-monodix",
+            "--language", "Bhojpuri",
+            "--paradigm-dir", str(paradigm_dir),
+            "--lexicon-file", str(FIXTURES_DIR / "sample_lexicon.csv"),
+            "--feature-source", str(FIXTURES_DIR / "sample_feature_structures_structured.md"),
+            "--output", str(output_path),
+            "--tam-mapping", str(FIXTURES_DIR / "sample_tam_mapping.tsv"),
+            "--script", "WX",
+            "--pardef-strategy", "LEXICON_STEM_SUFFIX",
+            "--category-template-pardef-naming", "STEM_SUFFIX",
+            "--vibhakti-mode", "ATTACHED",
+            "--no-include-alphabet",
+        ],
     )
 
-    run_build_monodix(args)
-
-    output_text = (tmp_path / "sample.dix").read_text(encoding="utf-8")
+    assert result.exit_code == 0, result.output
+    output_text = output_path.read_text(encoding="utf-8")
     assert "<dictionary>" in output_text
     assert "<pardefs>" in output_text
     assert "<section id=\"main\" type=\"standard\">" in output_text
@@ -70,23 +74,8 @@ def test_run_build_monodix_from_config_file(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    args = Namespace(
-        config=config_file,
-        language=None,
-        paradigm_dir=None,
-        lexicon_file=None,
-        feature_source=None,
-        fallback_paradigm_dir=None,
-        output=None,
-        tam_mapping=None,
-        script=None,
-        pardef_strategy=None,
-        category_template_pardef_naming=None,
-        vibhakti_mode=None,
-        include_alphabet=None,
-    )
+    result = runner.invoke(app, ["build-monodix", "--config", str(config_file)])
 
-    run_build_monodix(args)
-
+    assert result.exit_code == 0, result.output
     output_text = (tmp_path / "config-output.dix").read_text(encoding="utf-8")
     assert "<dictionary>" in output_text

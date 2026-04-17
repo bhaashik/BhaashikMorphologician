@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.util.tam import TAMMapper
+from bhaashik.morph.util.tam import TAMMapper
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

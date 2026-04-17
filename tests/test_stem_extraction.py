@@ -1,4 +1,4 @@
-from bhaashik_morph.algorithms.stem_extraction import (
+from bhaashik.morph.algorithms.stem_extraction import (
     LongestCommonPrefixStrategy,
     LongestCommonSubsequenceStrategy,
 )

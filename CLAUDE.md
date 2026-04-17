@@ -29,13 +29,13 @@ UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph --help
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph-ui
 ```
 
-**Line length:** 100 chars (ruff config in `pyproject.toml`).
+**Line length:** 100 chars (`ruff.toml` at project root — separate from `pyproject.toml` per BhaashikKit convention).
 
 ## Architecture
 
 ```
-src/bhaashik_morph/
-├── cli/main.py          # All ~20 CLI commands via argparse
+src/bhaashik/morph/
+├── cli/main.py          # All ~20 CLI commands via Typer+Rich
 ├── model/               # Frozen dataclasses (the internal representation)
 │   ├── paradigm.py      # Lemma, WordForm, SpecificParadigm, ParadigmCategory
 │   ├── features.py      # FeatureStructure (AF slots), ParadigmFeatureMap/Set

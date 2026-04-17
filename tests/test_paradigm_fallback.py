@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.io.paradigms import DotPFormatParadigmReader
+from bhaashik.morph.io.paradigms import DotPFormatParadigmReader
 
 
 class DummyFormCountProvider:

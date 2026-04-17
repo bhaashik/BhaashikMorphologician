@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.util.mappings import (
+from bhaashik.morph.util.mappings import (
     DEFAULT_MAPPINGS_DIR,
     coverage_report,
     extract_af_records,

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bhaashik_morph.util.dix_semantics import compare_dix_files, normalize_dix_file
+from bhaashik.morph.util.dix_semantics import compare_dix_files, normalize_dix_file
 
 
 def test_compare_dix_files_semantically_equivalent(tmp_path: Path) -> None:

@@ -1,16 +1,16 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from bhaashik_morph.io.monodix import ApertiumMonodixWriter
-from bhaashik_morph.model.features import (
+from bhaashik.morph.io.monodix import ApertiumMonodixWriter
+from bhaashik.morph.model.features import (
     FeatureStructure,
     FeatureStructureEntry,
     ParadigmFeatureMap,
     ParadigmFeatureSet,
 )
-from bhaashik_morph.model.lexicon import LexiconEntry
-from bhaashik_morph.model.paradigm import Lemma, ParadigmCategory, SpecificParadigm, WordForm
-from bhaashik_morph.util.tam import TAMMapper
+from bhaashik.morph.model.lexicon import LexiconEntry
+from bhaashik.morph.model.paradigm import Lemma, ParadigmCategory, SpecificParadigm, WordForm
+from bhaashik.morph.util.tam import TAMMapper
 
 
 def build_sample_data():

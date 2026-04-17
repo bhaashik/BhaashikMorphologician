@@ -1,18 +1,18 @@
 from pathlib import Path
 
-from bhaashik_morph.io.monodix import (
+from bhaashik.morph.io.monodix import (
     ApertiumMonodixWriter,
     CategoryTemplatePardefNaming,
     PardefStrategy,
 )
-from bhaashik_morph.model.features import (
+from bhaashik.morph.model.features import (
     FeatureStructure,
     FeatureStructureEntry,
     ParadigmFeatureMap,
     ParadigmFeatureSet,
 )
-from bhaashik_morph.model.lexicon import LexiconEntry
-from bhaashik_morph.model.paradigm import Lemma, ParadigmCategory, SpecificParadigm, WordForm
+from bhaashik.morph.model.lexicon import LexiconEntry
+from bhaashik.morph.model.paradigm import Lemma, ParadigmCategory, SpecificParadigm, WordForm
 
 
 def test_category_template_strategy_reuses_single_pardef(tmp_path: Path) -> None:
