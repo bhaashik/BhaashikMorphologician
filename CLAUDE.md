@@ -1,0 +1,117 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+**BhaashikMorphologician** is a Python port of the Java `ApertiumDataCreator` project. It handles morphological data for Indic languages (Hindi, Bhojpuri, Maithili, Magahi) and generates Apertium monolingual dictionary (`.dix`) files.
+
+## Build & Development Commands
+
+**Package manager:** `uv` (not pip). Always use `uv run` to execute scripts.
+
+```bash
+# Install all extras
+UV_CACHE_DIR=/tmp/uv-cache uv sync --extra fst --extra desktop --extra bundle --extra dev
+
+# Run tests
+pytest tests/
+pytest tests/test_model.py -v        # single test file
+
+# Lint / format
+ruff check src/ tests/
+ruff format src/ tests/
+
+# Run CLI
+UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph --help
+
+# Launch desktop UI
+UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph-ui
+```
+
+**Line length:** 100 chars (ruff config in `pyproject.toml`).
+
+## Architecture
+
+```
+src/bhaashik_morph/
+├── cli/main.py          # All ~20 CLI commands via argparse
+├── model/               # Frozen dataclasses (the internal representation)
+│   ├── paradigm.py      # Lemma, WordForm, SpecificParadigm, ParadigmCategory
+│   ├── features.py      # FeatureStructure (AF slots), ParadigmFeatureMap/Set
+│   ├── lexicon.py       # LexiconEntry (computed stem/suffix), PardefInfo
+│   ├── analysis.py      # MorphologicalUnit, MorphologicalAnalysis
+│   └── dictionary.py    # MonolingualDictionary (with ambiguity support)
+├── io/                  # Parsers and writers — separate from model
+│   ├── feature_structures.py  # MarkdownFeatureStructureReader
+│   ├── paradigms.py           # DotPFormatParadigmReader (.p files)
+│   ├── lexicon.py             # CSVLexiconReader
+│   └── monodix.py             # ApertiumMonodixWriter (highest-risk parity)
+├── algorithms/
+│   └── stem_extraction.py     # LongestCommonPrefixStrategy (primary)
+├── encoding/wx.py             # WXConverter (script transliteration)
+├── util/                # Deterministic utilities with tests
+│   ├── tam.py                 # TAMMapper (TAM mapping between languages)
+│   ├── mappings.py            # TOML mapping load, coverage, AF extraction
+│   ├── monodix_script_converter.py
+│   ├── validation.py          # CombinedValidator (XML + optional lt-comp)
+│   └── dix_semantics.py       # DIX comparison and normalization
+├── notation/hindi_monodix.py  # Conversion between Hindi Monodix, UD, CPG tags
+├── fst/monodix_runtime.py     # MonodixRuntime — analysis/generation, optional PyFoma
+├── ui/                  # PySide6 desktop app (requires `desktop` extra)
+└── deploy/desktop.py    # PyInstaller bundling (requires `bundle` extra)
+```
+
+### Key design rules
+- **Model objects are immutable** (`frozen=True` dataclasses). No setters.
+- **Parsers and writers are separate** from model objects — never add I/O to `model/`.
+- **`pathlib.Path` everywhere** — no raw string paths.
+- **Format-neutral internal representation** — the model is not Apertium-specific; only `io/monodix.py` and `notation/hindi_monodix.py` are Apertium-aware.
+- **Mappings are TOML files** in `mappings/` — editable without code changes.
+
+### `io/monodix.py` is the critical parity component
+`ApertiumMonodixWriter` has three important enums that control output:
+- `PardefStrategy` — `LEXICON_STEM_SUFFIX` (default) vs `CATEGORY_TEMPLATE`
+- `VibhaktiHandling` — `ATTACHED`, `SEPARATE`, `AUTO`
+- `CategoryTemplatePardefNaming` — `STEM_SUFFIX` vs `CATEGORY_NAME`
+
+### Notation / tag system
+The project maps between four notations:
+- **AF** (custom, slot-based: gender/number/person/case/vibhakti/tam)
+- **Hindi Monodix** (Apertium symbol tags)
+- **UD** (Universal Dependencies UPOS+FEATS)
+- **CPG** (Constraint Grammar bundles)
+
+All inter-notation mappings live in `mappings/*.toml` and are loaded by `util/mappings.py`.
+
+## Input Data Layout
+
+```
+input/
+├── hindi/      # Verified reference: apertium-hin.hin.dix
+├── bhojpuri/   # paradigms (.p files) + lexicon.txt
+├── maithili/   # paradigms + lexicon + POS-tagged + chunked data
+└── magahi/     # paradigms + lexicon
+```
+
+Each language's paradigm/lexicon files are under `morphological-paradigms-and-lexicon/`.
+
+## Configuration
+
+Build configs use TOML (see `configs/apertium-build.template.toml`). Key fields:
+`language`, `paradigm_dir`, `lexicon_file`, `feature_source`, `output`, `pardef_strategy`, `vibhakti_mode`, `category_template_naming`, `include_alphabet`.
+
+## Optional Extras
+
+| Extra | Purpose |
+|-------|---------|
+| `fst` | PyFoma transducer backend for `MonodixRuntime` |
+| `desktop` | PySide6 UI |
+| `bundle` | PyInstaller for standalone desktop client |
+| `dev` | pytest + ruff |
+
+Guards in code: `fst/` imports `pyfoma` lazily; `ui/` requires PySide6; skip `test_desktop_build.py` if PyInstaller is absent.
+
+## Porting Status
+
+Phases 0–6 are complete. Phase 7 (UniMorph, disambiguation generalization) is in progress. See `PORTING_PLAN.md` for module-level Java→Python mapping.

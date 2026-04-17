@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bhaashik Morphologician
+GenericName=Morphology Workbench
+Comment=Create, convert, analyze, and generate morphological resources and monodix data
+Exec=BhaashikMorphologician
+Icon=bhaashik-morphologician
+Terminal=false
+Categories=Education;Science;Languages;Utility;
+Keywords=morphology;linguistics;apertium;ud;unimorph;fst;monodix;
+StartupNotify=true

@@ -1,0 +1,9 @@
+name = "BhaashikMorphologician"
+script = "src/bhaashik_morph/ui/app.py"
+dist_dir = "dist"
+work_dir = "build/pyinstaller"
+spec_dir = "build/pyinstaller-spec"
+onefile = false
+console = false
+
+# icon = "assets/app.ico"

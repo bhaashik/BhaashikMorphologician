@@ -1,0 +1,163 @@
+[meta]
+source = "CPG-style features"
+target = "Hindi monodix notation"
+notes = "Editable reverse mapping from CPG-style bundles to Hindi/Apertium monodix tags."
+
+slot_order = ["pos", "features", "extras"]
+allowed_extra_tags = ["emph_inc", "emph_exc"]
+
+[slot_aliases]
+cpos = "cpos"
+pos = "pos"
+
+[pos.values]
+n = ["n"]
+np = ["np"]
+na = ["na"]
+pn = ["prn"]
+adj = ["adj"]
+adv = ["adv"]
+psp = ["post"]
+pr = ["pr"]
+post = ["post"]
+det = ["det"]
+num = ["num"]
+v = ["vblex"]
+vaux = ["vaux"]
+vbser = ["vbser"]
+avy = ["adv"]
+cnjcoo = ["cnjcoo"]
+cnjsub = ["cnjsub"]
+cnjadv = ["cnjadv"]
+inj = ["inj"]
+cm = ["cm"]
+sent = ["sent"]
+lpar = ["lpar"]
+rpar = ["rpar"]
+lquot = ["lquot"]
+rquot = ["rquot"]
+guio = ["guio"]
+
+[gender.values]
+m = ["m"]
+f = ["f"]
+n = ["nt"]
+mf = ["mf"]
+mfn = ["mfn"]
+
+[number.values]
+sg = ["sg"]
+pl = ["pl"]
+sp = ["sp"]
+
+[person.values]
+"1" = ["p1"]
+"2" = ["p2"]
+"3" = ["p3"]
+
+[case.values]
+d = ["nom"]
+o = ["obl"]
+acc = ["acc"]
+erg = ["erg"]
+dat = ["dat"]
+gen = ["gen"]
+ins = ["ins"]
+loc = ["loc"]
+abl = ["abl"]
+
+[tense.values]
+pres = ["pres"]
+past = ["past"]
+fut = ["fut"]
+
+[aspect.values]
+perf = ["perf"]
+impf = ["impf"]
+prog = ["prs"]
+
+[mood.values]
+imp = ["imp"]
+ind = ["pri"]
+
+[vform.values]
+inf = ["inf"]
+conv = ["gna"]
+part = ["agnt"]
+fin = []
+
+[emph.values]
+inc = ["emph_inc"]
+exc = ["emph_exc"]
+hi = ["emph_inc"]
+bi = ["emph_exc"]
+
+[polarity.values]
+neg = []
+pos = []
+
+[transitivity.values]
+trans = ["tv"]
+intrans = ["iv"]
+
+[converb.values]
+yes = ["gna"]
+
+[objcase.values]
+yes = ["obj"]
+
+[derivation.values]
+agent = ["agnt"]
+
+[stemform.values]
+yes = ["stem"]
+
+[abbr.values]
+yes = ["abbr"]
+
+[numtype.values]
+ord = ["ord"]
+pct = ["percent"]
+
+[reflex.values]
+yes = ["ref"]
+
+[prontype.values]
+prs = ["pers"]
+dem = ["dem"]
+int = ["itg"]
+rel = ["rel"]
+ind = ["ind"]
+
+[interrogative.values]
+yes = ["itg"]
+
+[relative.values]
+yes = ["rel"]
+
+[quantifier.values]
+yes = ["qnt"]
+
+[poss.values]
+yes = ["pos"]
+
+[polite.values]
+infm = ["fam"]
+
+[honorific.values]
+yes = ["pol"]
+
+[register.values]
+form = ["frm"]
+
+[animacy.values]
+anim = ["ant"]
+
+[nametype.values]
+alt = ["al"]
+cog = ["cog"]
+top = ["top"]
+org = ["org"]
+
+[adptype.values]
+prep = ["pr"]

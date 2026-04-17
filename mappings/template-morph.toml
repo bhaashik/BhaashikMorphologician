@@ -1,0 +1,57 @@
+[meta]
+source = "Source AF schema"
+target = "Target schema"
+notes = "Editable template for new mappings."
+
+[pos_map]
+# n.upos = "NOUN"
+# n.xpos = "n"
+
+[[pos_patterns]]
+pattern = "^Example"
+upos = "X"
+
+[features.gender.values]
+m = "Masc"
+f = "Fem"
+any = ""
+
+[features.number.values]
+sg = "Sing"
+pl = "Plur"
+any = ""
+
+[features.person.values]
+"1" = "1"
+"2" = "2"
+"3" = "3"
+any = ""
+
+[features.case.values]
+d = "Nom"
+o = "Obl"
+any = ""
+
+[features.emph.values]
+hI = "Hi"
+BI = "Bi"
+y = ""
+
+[features.vib.values]
+d = "Nom"
+o = "Obl"
+any = ""
+
+[case_from_tam]
+
+[[tam_map]]
+value = "0"
+set.VerbForm = "Fin"
+
+[defaults]
+
+[fallback]
+store_unknown_in_misc = true
+misc_key = "SourceFeat"
+
+[extra_sources]

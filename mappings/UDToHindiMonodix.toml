@@ -1,0 +1,184 @@
+[meta]
+source = "UD-style UPOS/FEATS"
+target = "Hindi monodix notation"
+notes = "Editable reverse mapping from UD-style features to Hindi/Apertium monodix tags. Extra project features may also be mapped."
+
+slot_order = ["pos", "features", "extras"]
+allowed_extra_tags = ["emph_inc", "emph_exc"]
+
+[slot_aliases]
+upos = "UPOS"
+xpos = "XPOS"
+
+[pos.values]
+n = ["n"]
+np = ["np"]
+prn = ["prn"]
+adj = ["adj"]
+adv = ["adv"]
+post = ["post"]
+det = ["det"]
+num = ["num"]
+vblex = ["vblex"]
+vaux = ["vaux"]
+vbser = ["vbser"]
+NOUN = ["n"]
+PROPN = ["np"]
+na = ["na"]
+PRON = ["prn"]
+ADJ = ["adj"]
+ADV = ["adv"]
+ADP = ["post"]
+pr = ["pr"]
+DET = ["det"]
+NUM = ["num"]
+VERB = ["vblex"]
+AUX = ["vaux"]
+CCONJ = ["cnjcoo"]
+cnjcoo = ["cnjcoo"]
+SCONJ = ["cnjsub"]
+cnjsub = ["cnjsub"]
+cnjadv = ["cnjadv"]
+INTJ = ["inj"]
+inj = ["inj"]
+PUNCT = []
+cm = ["cm"]
+sent = ["sent"]
+lpar = ["lpar"]
+rpar = ["rpar"]
+lquot = ["lquot"]
+rquot = ["rquot"]
+guio = ["guio"]
+
+[Gender.values]
+Masc = ["m"]
+Fem = ["f"]
+Neut = ["nt"]
+Com = ["mf"]
+
+[GenderForm.values]
+Mf = ["mf"]
+Mfn = ["mfn"]
+
+[Number.values]
+Sing = ["sg"]
+Plur = ["pl"]
+Count = ["sp"]
+
+[Person.values]
+"1" = ["p1"]
+"2" = ["p2"]
+"3" = ["p3"]
+
+[Case.values]
+Nom = ["nom"]
+Obl = ["obl"]
+Acc = ["acc"]
+Erg = ["erg"]
+Dat = ["dat"]
+Gen = ["gen"]
+Ins = ["ins"]
+Loc = ["loc"]
+Abl = ["abl"]
+
+[Tense.values]
+Pres = ["pres"]
+Past = ["past"]
+Fut = ["fut"]
+
+[Aspect.values]
+Perf = ["perf"]
+Imp = ["impf"]
+Prog = ["prs"]
+
+[Mood.values]
+Imp = ["imp"]
+Ind = ["pri"]
+
+[VerbForm.values]
+Inf = ["inf"]
+Conv = ["gna"]
+Part = []
+Fin = []
+
+[PronType.values]
+Prs = ["pers"]
+Dem = ["dem"]
+Int = ["itg"]
+Rel = ["rel"]
+Ind = ["ind"]
+
+[Poss.values]
+Yes = ["pos"]
+
+[Reflex.values]
+Yes = ["ref"]
+
+[Quantifier.values]
+Yes = ["qnt"]
+
+[Polite.values]
+Form = ["pol"]
+Infm = ["fam"]
+
+[Honorific.values]
+Yes = ["pol"]
+
+[Register.values]
+Form = ["frm"]
+
+[Transitivity.values]
+Trans = ["tv"]
+Intrans = ["iv"]
+
+[NumType.values]
+Ord = ["ord"]
+Pct = ["percent"]
+
+[Abbr.values]
+Yes = ["abbr"]
+
+[Emph.values]
+Inc = ["emph_inc"]
+Exc = ["emph_exc"]
+
+[PunctType.values]
+Comm = ["cm"]
+Peri = ["sent"]
+Brck = []
+Quot = []
+Dash = ["guio"]
+
+[PunctSide.values]
+Ini = []
+Fin = []
+
+[ObjCase.values]
+Yes = ["obj"]
+
+[Interrogative.values]
+Yes = ["itg"]
+
+[Relative.values]
+Yes = ["rel"]
+
+[Converb.values]
+Yes = ["gna"]
+
+[Derivation.values]
+Agent = ["agnt"]
+
+[Animacy.values]
+Anim = ["ant"]
+
+[NameType.values]
+Alt = ["al"]
+Cog = ["cog"]
+Top = ["top"]
+Org = ["org"]
+
+[StemForm.values]
+Yes = ["stem"]
+
+[AdpType.values]
+Prep = ["pr"]

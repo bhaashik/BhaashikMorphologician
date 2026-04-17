@@ -1,0 +1,258 @@
+[meta]
+source = "Shakti-style AF (lemma,pos,gend,num,per,case,tam1,tam2)"
+target = "CPG (draft)"
+notes = "Initial mapping draft toward Computational Paninian Grammar-style features; keep unmapped values in extra features."
+
+[pos_map]
+pn.cpos = "PRON"
+pn.pos = "pn"
+n.cpos = "NOUN"
+n.pos = "n"
+adj.cpos = "ADJ"
+adj.pos = "adj"
+v.cpos = "VERB"
+v.pos = "v"
+psp.cpos = "ADP"
+psp.pos = "psp"
+adv.cpos = "ADV"
+adv.pos = "adv"
+avy.cpos = "PART"
+avy.pos = "avy"
+
+[[pos_patterns]]
+pattern = "^Adj_"
+cpos = "ADJ"
+
+[[pos_patterns]]
+pattern = "^Advrb"
+cpos = "ADV"
+
+[[pos_patterns]]
+pattern = "^V_"
+cpos = "VERB"
+
+[[pos_patterns]]
+pattern = "^PSP"
+cpos = "ADP"
+
+[[pos_patterns]]
+pattern = "Conj"
+cpos = "CCONJ"
+
+[features.gender.values]
+m = "m"
+f = "f"
+n = "n"
+any = ""
+
+[features.number.values]
+sg = "sg"
+pl = "pl"
+any = ""
+
+[features.person.values]
+"1" = "1"
+"2" = "2"
+"3" = "3"
+any = ""
+
+[features.case.values]
+d = "dir"
+o = "obl"
+gen = "gen"
+acc = "acc"
+dat = "dat"
+loc = "loc"
+ins = "ins"
+abl = "abl"
+any = ""
+
+[features.polarity.values]
+neg = "neg"
+pos = ""
+
+[features.emph.values]
+hI = "hi"
+BI = "bi"
+y = ""
+
+[features.vib.values]
+o = "obl"
+d = "dir"
+kA = "gen"
+ko = "acc"
+se = "ins"
+meM = "loc"
+para = "loc"
+any = ""
+
+[case_from_tam]
+kA = "gen"
+ko = "acc"
+se = "ins"
+meM = "loc"
+para = "loc"
+
+[[tam_map]]
+value = "hE"
+set.tam = "he"
+set.tense = "pres"
+set.mood = "ind"
+
+[[tam_map]]
+value = "thA"
+set.tam = "tha"
+set.tense = "past"
+set.mood = "ind"
+
+[[tam_map]]
+value = "gA"
+set.tam = "ga"
+set.tense = "fut"
+
+[[tam_map]]
+value = "rahA"
+set.tam = "raha"
+set.aspect = "prog"
+set.vform = "part"
+
+[[tam_map]]
+value = "yA"
+set.tam = "ya"
+set.aspect = "perf"
+set.vform = "part"
+
+[[tam_map]]
+value = "yA1"
+set.tam = "ya1"
+set.aspect = "perf"
+set.vform = "part"
+
+[[tam_map]]
+value = "wA_huA"
+set.tam = "wa_hua"
+set.aspect = "perf"
+set.tense = "past"
+set.vform = "part"
+
+[[tam_map]]
+value = "yA_huA"
+set.tam = "ya_hua"
+set.aspect = "perf"
+set.tense = "past"
+set.vform = "part"
+
+[[tam_map]]
+value = "yA1_huA"
+set.tam = "ya1_hua"
+set.aspect = "perf"
+set.tense = "past"
+set.vform = "part"
+
+[[tam_map]]
+value = "WA"
+set.tam = "wa"
+set.aspect = "perf"
+set.vform = "part"
+
+[[tam_map]]
+value = "0"
+set.vform = "fin"
+
+[[tam_map]]
+value = "yeke"
+set.vform = "fin"
+
+[[tam_map]]
+value = "ba"
+set.vform = "part"
+
+[[tam_map]]
+value = "wa"
+set.vform = "part"
+
+[[tam_map]]
+value = "wa1"
+set.vform = "part"
+
+[[tam_map]]
+value = "we_hI"
+set.vform = "fin"
+
+[[tam_map]]
+value = "ala"
+set.vform = "part"
+
+[[tam_map]]
+value = "ila"
+set.vform = "part"
+
+[[tam_map]]
+value = "ila1"
+set.vform = "part"
+
+[[tam_map]]
+value = "ilA"
+set.vform = "part"
+
+[[tam_map]]
+value = "A"
+set.vform = "part"
+
+[[tam_map]]
+value = "e"
+set.vform = "part"
+
+[[tam_map]]
+value = "kara"
+set.vform = "part"
+
+[[tam_map]]
+value = "yale"
+set.vform = "part"
+
+[[tam_map]]
+value = "yale1"
+set.vform = "part"
+
+[[tam_map]]
+value = "yala"
+set.vform = "part"
+
+[[tam_map]]
+value = "yala1"
+set.vform = "part"
+
+[[tam_map]]
+value = "wai"
+set.vform = "part"
+
+[[tam_map]]
+value = "wai1"
+set.vform = "part"
+
+[[tam_map]]
+value = "yA_asp"
+set.aspect = "perf"
+set.vform = "part"
+
+[defaults]
+gender = ""
+number = ""
+person = ""
+case = ""
+polarity = ""
+emph = ""
+tam = ""
+tense = ""
+aspect = ""
+mood = ""
+vform = ""
+
+[fallback]
+store_unknown_in_extra = true
+extra_key = "ShaktiFeat"
+
+[extra_sources]
+emph = "emph"
+emph1 = "emph"

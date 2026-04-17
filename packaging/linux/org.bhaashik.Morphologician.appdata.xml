@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.bhaashik.Morphologician</id>
+  <name>Bhaashik Morphologician</name>
+  <summary>Morphology workbench for monodix, UD, and related notation layers</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="org.bhaashik">
+    <name>Bhaashik</name>
+  </developer>
+  <description>
+    <p>
+      Bhaashik Morphologician is a desktop and command-line workbench for building,
+      converting, analyzing, and generating morphological resources based on Apertium-style
+      monodix files and related notation layers such as UD and CPG.
+    </p>
+    <p>
+      It supports editable TOML mappings, monodix runtime analysis and generation,
+      notation conversion centered on Hindi monodix notation, and desktop-native workflows
+      for low-resource language morphology development.
+    </p>
+  </description>
+  <launchable type="desktop-id">bhaashik-morphologician.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Education</category>
+    <category>Science</category>
+    <category>Languages</category>
+    <category>Utility</category>
+  </categories>
+  <releases>
+    <release version="0.1.0" date="2026-04-09"/>
+  </releases>
+</component>

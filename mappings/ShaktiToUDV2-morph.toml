@@ -1,0 +1,256 @@
+[meta]
+source = "Shakti-style AF (lemma,pos,gend,num,per,case,tam1,tam2)"
+target = "UD v2 FEATS/UPOS (draft)"
+notes = "Initial mapping draft; keep unmapped values in MISC/Other to avoid loss."
+
+[pos_map]
+pn.upos = "PRON"
+pn.xpos = "pn"
+pn.features.PronType = "Prs"
+n.upos = "NOUN"
+n.xpos = "n"
+adj.upos = "ADJ"
+adj.xpos = "adj"
+v.upos = "VERB"
+v.xpos = "v"
+psp.upos = "ADP"
+psp.xpos = "psp"
+adv.upos = "ADV"
+adv.xpos = "adv"
+avy.upos = "PART"
+avy.xpos = "avy"
+
+[[pos_patterns]]
+pattern = "^Adj_"
+upos = "ADJ"
+
+[[pos_patterns]]
+pattern = "^Advrb"
+upos = "ADV"
+
+[[pos_patterns]]
+pattern = "^V_"
+upos = "VERB"
+
+[[pos_patterns]]
+pattern = "^PSP"
+upos = "ADP"
+
+[[pos_patterns]]
+pattern = "Conj"
+upos = "CCONJ"
+
+[features.gender.values]
+m = "Masc"
+f = "Fem"
+n = "Neut"
+any = ""
+
+[features.number.values]
+sg = "Sing"
+pl = "Plur"
+any = ""
+
+[features.person.values]
+"1" = "1"
+"2" = "2"
+"3" = "3"
+any = ""
+
+[features.case.values]
+d = "Nom"
+o = "Obl"
+gen = "Gen"
+acc = "Acc"
+dat = "Dat"
+loc = "Loc"
+ins = "Ins"
+abl = "Abl"
+any = ""
+
+[features.polarity.values]
+neg = "Neg"
+pos = ""
+
+[features.emph.values]
+hI = "Hi"
+BI = "Bi"
+y = ""
+
+[features.vib.values]
+o = "Obl"
+d = "Nom"
+kA = "Gen"
+ko = "Acc"
+se = "Ins"
+meM = "Loc"
+para = "Loc"
+any = ""
+
+[case_from_tam]
+kA = "Gen"
+ko = "Acc"
+se = "Ins"
+meM = "Loc"
+para = "Loc"
+
+[[tam_map]]
+value = "hE"
+set.Tense = "Pres"
+set.Mood = "Ind"
+set.VerbForm = "Fin"
+
+[[tam_map]]
+value = "thA"
+set.Tense = "Past"
+set.Mood = "Ind"
+set.VerbForm = "Fin"
+
+[[tam_map]]
+value = "gA"
+set.Tense = "Fut"
+set.VerbForm = "Fin"
+
+[[tam_map]]
+value = "rahA"
+set.Aspect = "Prog"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yA"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yA1"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "wA_huA"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+set.Tense = "Past"
+
+[[tam_map]]
+value = "yA_huA"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+set.Tense = "Past"
+
+[[tam_map]]
+value = "yA1_huA"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+set.Tense = "Past"
+
+[[tam_map]]
+value = "WA"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "rahA_hE"
+set.Aspect = "Prog"
+set.Tense = "Pres"
+set.VerbForm = "Fin"
+
+[[tam_map]]
+value = "yeke"
+set.VerbForm = "Fin"
+
+[[tam_map]]
+value = "ba"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "wa"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "wa1"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "we_hI"
+set.VerbForm = "Fin"
+set.Mood = "Ind"
+
+[[tam_map]]
+value = "ala"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "ila"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "ila1"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "ilA"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "A"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "e"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "kara"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yale"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yale1"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yala"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yala1"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "wai"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "wai1"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "yA_asp"
+set.Aspect = "Perf"
+set.VerbForm = "Part"
+
+[[tam_map]]
+value = "0"
+set.VerbForm = "Fin"
+
+[defaults]
+Gender = ""
+Number = ""
+Person = ""
+Case = ""
+Polarity = ""
+Emph = ""
+VerbForm = ""
+Tense = ""
+Aspect = ""
+Mood = ""
+
+[fallback]
+store_unknown_in_misc = true
+misc_key = "ShaktiFeat"
+
+[extra_sources]

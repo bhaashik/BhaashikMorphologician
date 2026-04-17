@@ -1,0 +1,12 @@
+language = "Bhojpuri"
+paradigm_dir = "input/Bhojpuri-Magahi-and-Maithili-Linguistic-Resources/bhojpuri/paradigms"
+lexicon_file = "input/Bhojpuri-Magahi-and-Maithili-Linguistic-Resources/bhojpuri/lexicon.txt"
+feature_source = "."
+fallback_paradigm_dirs = []
+output = "output/bhojpuri-monodix.dix"
+tam_mapping = ""
+script = "WX"
+pardef_strategy = "LEXICON_STEM_SUFFIX"
+category_template_pardef_naming = "STEM_SUFFIX"
+vibhakti_mode = "ATTACHED"
+include_alphabet = true

@@ -1,0 +1,293 @@
+[meta]
+source = "Hindi monodix notation"
+target = "UD v2 FEATS/UPOS"
+notes = "Editable reverse mapping from Hindi/Apertium monodix tags to UD-style UPOS/FEATS. Inclusive/exclusive emphasis is treated as a project extension if present."
+
+[tag_map.n]
+UPOS = "NOUN"
+XPOS = "n"
+
+[tag_map.np]
+UPOS = "PROPN"
+XPOS = "np"
+
+[tag_map.na]
+UPOS = "PROPN"
+XPOS = "na"
+
+[tag_map.prn]
+UPOS = "PRON"
+XPOS = "prn"
+
+[tag_map.adj]
+UPOS = "ADJ"
+XPOS = "adj"
+
+[tag_map.adv]
+UPOS = "ADV"
+XPOS = "adv"
+
+[tag_map.post]
+UPOS = "ADP"
+XPOS = "post"
+
+[tag_map.pr]
+UPOS = "ADP"
+XPOS = "pr"
+AdpType = "Prep"
+
+[tag_map.det]
+UPOS = "DET"
+XPOS = "det"
+
+[tag_map.num]
+UPOS = "NUM"
+XPOS = "num"
+
+[tag_map.ant]
+Animacy = "Anim"
+
+[tag_map.al]
+NameType = "Alt"
+
+[tag_map.cog]
+NameType = "Cog"
+
+[tag_map.top]
+NameType = "Top"
+
+[tag_map.subj]
+Case = "Nom"
+
+[tag_map.org]
+NameType = "Org"
+
+[tag_map.vblex]
+UPOS = "VERB"
+XPOS = "vblex"
+
+[tag_map.vaux]
+UPOS = "AUX"
+XPOS = "vaux"
+
+[tag_map.vbser]
+UPOS = "AUX"
+XPOS = "vbser"
+
+[tag_map.cnjcoo]
+UPOS = "CCONJ"
+XPOS = "cnjcoo"
+
+[tag_map.cnjsub]
+UPOS = "SCONJ"
+XPOS = "cnjsub"
+
+[tag_map.cnjadv]
+UPOS = "ADV"
+XPOS = "cnjadv"
+
+[tag_map.m]
+Gender = "Masc"
+
+[tag_map.f]
+Gender = "Fem"
+
+[tag_map.nt]
+Gender = "Neut"
+
+[tag_map.mf]
+Gender = "Com"
+GenderForm = "Mf"
+
+[tag_map.mfn]
+Gender = "Com"
+GenderForm = "Mfn"
+
+[tag_map.sg]
+Number = "Sing"
+
+[tag_map.pl]
+Number = "Plur"
+
+[tag_map.sp]
+Number = "Count"
+
+[tag_map.p1]
+Person = "1"
+
+[tag_map.p2]
+Person = "2"
+
+[tag_map.p3]
+Person = "3"
+
+[tag_map.nom]
+Case = "Nom"
+
+[tag_map.obl]
+Case = "Obl"
+
+[tag_map.obj]
+Case = "Acc"
+ObjCase = "Yes"
+
+[tag_map.erg]
+Case = "Erg"
+
+[tag_map.dat]
+Case = "Dat"
+
+[tag_map.gen]
+Case = "Gen"
+
+[tag_map.acc]
+Case = "Acc"
+
+[tag_map.ins]
+Case = "Ins"
+
+[tag_map.loc]
+Case = "Loc"
+
+[tag_map.abl]
+Case = "Abl"
+
+[tag_map.pres]
+Tense = "Pres"
+
+[tag_map.past]
+Tense = "Past"
+
+[tag_map.fut]
+Tense = "Fut"
+
+[tag_map.perf]
+Aspect = "Perf"
+
+[tag_map.impf]
+Aspect = "Imp"
+
+[tag_map.prs]
+Aspect = "Prog"
+
+[tag_map.inf]
+VerbForm = "Inf"
+
+[tag_map.gna]
+VerbForm = "Conv"
+Converb = "Yes"
+
+[tag_map.imp]
+Mood = "Imp"
+
+[tag_map.pri]
+Mood = "Ind"
+
+[tag_map.inj]
+UPOS = "INTJ"
+XPOS = "inj"
+
+[tag_map.agnt]
+VerbForm = "Part"
+Derivation = "Agent"
+
+[tag_map.stem]
+StemForm = "Yes"
+
+[tag_map.abbr]
+Abbr = "Yes"
+
+[tag_map.cm]
+UPOS = "PUNCT"
+XPOS = "cm"
+PunctType = "Comm"
+
+[tag_map.sent]
+UPOS = "PUNCT"
+XPOS = "sent"
+PunctType = "Peri"
+
+[tag_map.lpar]
+UPOS = "PUNCT"
+XPOS = "lpar"
+PunctSide = "Ini"
+PunctType = "Brck"
+
+[tag_map.rpar]
+UPOS = "PUNCT"
+XPOS = "rpar"
+PunctSide = "Fin"
+PunctType = "Brck"
+
+[tag_map.lquot]
+UPOS = "PUNCT"
+XPOS = "lquot"
+PunctSide = "Ini"
+PunctType = "Quot"
+
+[tag_map.rquot]
+UPOS = "PUNCT"
+XPOS = "rquot"
+PunctSide = "Fin"
+PunctType = "Quot"
+
+[tag_map.guio]
+UPOS = "PUNCT"
+XPOS = "guio"
+PunctType = "Dash"
+
+[tag_map.ord]
+NumType = "Ord"
+
+[tag_map.percent]
+NumType = "Pct"
+
+[tag_map.ref]
+Reflex = "Yes"
+
+[tag_map.pers]
+PronType = "Prs"
+
+[tag_map.dem]
+PronType = "Dem"
+
+[tag_map.itg]
+PronType = "Int"
+Interrogative = "Yes"
+
+[tag_map.rel]
+PronType = "Rel"
+Relative = "Yes"
+
+[tag_map.qnt]
+PronType = "Ind"
+Quantifier = "Yes"
+
+[tag_map.ind]
+PronType = "Ind"
+
+[tag_map.pos]
+Poss = "Yes"
+
+[tag_map.pol]
+Polite = "Form"
+Honorific = "Yes"
+
+[tag_map.frm]
+Polite = "Form"
+Register = "Form"
+
+[tag_map.fam]
+Polite = "Infm"
+
+[tag_map.tv]
+Transitivity = "Trans"
+
+[tag_map.iv]
+Transitivity = "Intrans"
+
+[tag_map.emph_inc]
+Emph = "Inc"
+
+[tag_map.emph_exc]
+Emph = "Exc"

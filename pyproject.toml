@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bhaashik-morph"
+version = "0.1.0"
+description = "Python port of ApertiumDataCreator for morphological data creation and export."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Bhaashik" }
+]
+dependencies = []
+
+[project.scripts]
+bhaashik-morph = "bhaashik.morph.cli.main:main"
+bhaashik-morph-ui = "bhaashik.morph.ui.app:main"
+
+[project.optional-dependencies]
+fst = [
+  "pyfoma>=1.0",
+]
+desktop = [
+  "PySide6>=6.8",
+]
+bundle = [
+  "pyinstaller>=6.0",
+]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "setuptools>=68",
+]
+
+[tool.uv]
+default-groups = []
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title>Bhaashik Morphologician</title>
+  <desc>Stylized layered glyph card for morphological analysis and generation.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3efe3"/>
+      <stop offset="100%" stop-color="#d9e7d7"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#174c45"/>
+      <stop offset="100%" stop-color="#0b2f36"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59f00"/>
+      <stop offset="100%" stop-color="#f76707"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)"/>
+  <rect x="36" y="34" width="184" height="188" rx="26" fill="url(#card)"/>
+  <rect x="54" y="54" width="148" height="16" rx="8" fill="#d9e7d7" opacity="0.24"/>
+  <rect x="54" y="84" width="94" height="14" rx="7" fill="#d9e7d7" opacity="0.20"/>
+  <rect x="54" y="182" width="148" height="12" rx="6" fill="#d9e7d7" opacity="0.18"/>
+  <rect x="54" y="200" width="96" height="12" rx="6" fill="#d9e7d7" opacity="0.12"/>
+  <path d="M78 156c14-39 28-77 42-116h18l42 116h-18l-11-32H106l-11 32H78Zm33-47h35l-17-51-18 51Z" fill="#f8f5ee"/>
+  <path d="M166 108h36v16h-36zM184 90v52h-16V90z" fill="url(#accent)"/>
+</svg>

@@ -1,0 +1,284 @@
+[meta]
+source = "Hindi monodix notation"
+target = "CPG"
+notes = "Editable reverse mapping from Hindi/Apertium monodix tags to CPG-like features. Inclusive/exclusive emphasis is treated as a project extension if present."
+
+[tag_map.n]
+cpos = "NOUN"
+pos = "n"
+
+[tag_map.np]
+cpos = "PROPN"
+pos = "np"
+
+[tag_map.na]
+cpos = "PROPN"
+pos = "na"
+
+[tag_map.prn]
+cpos = "PRON"
+pos = "pn"
+
+[tag_map.adj]
+cpos = "ADJ"
+pos = "adj"
+
+[tag_map.adv]
+cpos = "ADV"
+pos = "adv"
+
+[tag_map.post]
+cpos = "ADP"
+pos = "psp"
+
+[tag_map.det]
+cpos = "DET"
+pos = "det"
+
+[tag_map.num]
+cpos = "NUM"
+pos = "num"
+
+[tag_map.vblex]
+cpos = "VERB"
+pos = "v"
+
+[tag_map.vaux]
+cpos = "AUX"
+pos = "vaux"
+
+[tag_map.vbser]
+cpos = "AUX"
+pos = "vbser"
+
+[tag_map.cnjcoo]
+cpos = "CCONJ"
+pos = "cnjcoo"
+
+[tag_map.cnjsub]
+cpos = "SCONJ"
+pos = "cnjsub"
+
+[tag_map.cnjadv]
+cpos = "ADV"
+pos = "cnjadv"
+
+[tag_map.inj]
+cpos = "INTJ"
+pos = "inj"
+
+[tag_map.m]
+gender = "m"
+
+[tag_map.f]
+gender = "f"
+
+[tag_map.nt]
+gender = "n"
+
+[tag_map.mf]
+gender = "mf"
+
+[tag_map.mfn]
+gender = "mfn"
+
+[tag_map.sg]
+number = "sg"
+
+[tag_map.pl]
+number = "pl"
+
+[tag_map.sp]
+number = "sp"
+
+[tag_map.p1]
+person = "1"
+
+[tag_map.p2]
+person = "2"
+
+[tag_map.p3]
+person = "3"
+
+[tag_map.nom]
+case = "d"
+
+[tag_map.obl]
+case = "o"
+
+[tag_map.erg]
+case = "erg"
+
+[tag_map.dat]
+case = "dat"
+
+[tag_map.gen]
+case = "gen"
+
+[tag_map.acc]
+case = "acc"
+
+[tag_map.ins]
+case = "ins"
+
+[tag_map.loc]
+case = "loc"
+
+[tag_map.abl]
+case = "abl"
+
+[tag_map.pres]
+tense = "pres"
+
+[tag_map.past]
+tense = "past"
+
+[tag_map.fut]
+tense = "fut"
+
+[tag_map.perf]
+aspect = "perf"
+
+[tag_map.impf]
+aspect = "impf"
+
+[tag_map.prs]
+aspect = "prog"
+
+[tag_map.inf]
+vform = "inf"
+
+[tag_map.imp]
+mood = "imp"
+
+[tag_map.pri]
+mood = "ind"
+
+[tag_map.gna]
+vform = "conv"
+converb = "yes"
+
+[tag_map.obj]
+case = "acc"
+objcase = "yes"
+
+[tag_map.agnt]
+vform = "part"
+derivation = "agent"
+
+[tag_map.stem]
+stemform = "yes"
+
+[tag_map.abbr]
+abbr = "yes"
+
+[tag_map.cm]
+cpos = "PUNCT"
+pos = "cm"
+punctype = "comm"
+
+[tag_map.sent]
+cpos = "PUNCT"
+pos = "sent"
+punctype = "peri"
+
+[tag_map.lpar]
+cpos = "PUNCT"
+pos = "lpar"
+punctype = "brck"
+punctside = "ini"
+
+[tag_map.rpar]
+cpos = "PUNCT"
+pos = "rpar"
+punctype = "brck"
+punctside = "fin"
+
+[tag_map.lquot]
+cpos = "PUNCT"
+pos = "lquot"
+punctype = "quot"
+punctside = "ini"
+
+[tag_map.rquot]
+cpos = "PUNCT"
+pos = "rquot"
+punctype = "quot"
+punctside = "fin"
+
+[tag_map.guio]
+cpos = "PUNCT"
+pos = "guio"
+punctype = "dash"
+
+[tag_map.ord]
+numtype = "ord"
+
+[tag_map.percent]
+numtype = "pct"
+
+[tag_map.ref]
+reflex = "yes"
+
+[tag_map.pers]
+prontype = "prs"
+
+[tag_map.dem]
+prontype = "dem"
+
+[tag_map.itg]
+prontype = "int"
+interrogative = "yes"
+
+[tag_map.rel]
+prontype = "rel"
+relative = "yes"
+
+[tag_map.ind]
+prontype = "ind"
+
+[tag_map.qnt]
+prontype = "ind"
+quantifier = "yes"
+
+[tag_map.pos]
+poss = "yes"
+
+[tag_map.pol]
+honorific = "yes"
+
+[tag_map.frm]
+register = "form"
+
+[tag_map.fam]
+polite = "infm"
+
+[tag_map.tv]
+transitivity = "trans"
+
+[tag_map.iv]
+transitivity = "intrans"
+
+[tag_map.ant]
+animacy = "anim"
+
+[tag_map.al]
+nametype = "alt"
+
+[tag_map.cog]
+nametype = "cog"
+
+[tag_map.top]
+nametype = "top"
+
+[tag_map.org]
+nametype = "org"
+
+[tag_map.pr]
+adptype = "prep"
+
+[tag_map.emph_inc]
+emph = "inc"
+
+[tag_map.emph_exc]
+emph = "exc"

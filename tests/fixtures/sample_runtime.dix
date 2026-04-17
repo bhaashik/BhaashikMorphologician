@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dictionary>
+  <sdefs>
+    <sdef n="n"/>
+    <sdef n="sg"/>
+    <sdef n="pl"/>
+    <sdef n="abbr"/>
+    <sdef n="cm"/>
+  </sdefs>
+  <pardefs>
+    <pardef n="house__n">
+      <e><p><l></l><r><s n="n"/><s n="sg"/></r></p></e>
+      <e><p><l>s</l><r><s n="n"/><s n="pl"/></r></p></e>
+    </pardef>
+    <pardef n="abbr__n">
+      <e><p><l>Dr</l><r>Dr.<s n="abbr"/></r></p></e>
+      <e><p><l>Dr.</l><r>Dr.<s n="abbr"/></r></p></e>
+    </pardef>
+    <pardef n="comma">
+      <e><re>,</re><p><l></l><r><s n="cm"/></r></p></e>
+    </pardef>
+  </pardefs>
+  <section id="main" type="standard">
+    <e lm="house"><i>house</i><par n="house__n"/></e>
+    <e lm="doctor"><i>doctor</i><par n="abbr__n"/></e>
+  </section>
+  <section id="final" type="inconditional">
+    <e><par n="comma"/></e>
+  </section>
+</dictionary>
