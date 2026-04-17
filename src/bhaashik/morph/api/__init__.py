@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from bhaashik.morph.api.protocols import (
     DataLoader,
+    Disambiguator,
     EncodingConverter,
     MorphologicalAnalysisResult,
     MorphologicalAnalyzer,
@@ -11,6 +12,7 @@ from bhaashik.morph.api.protocols import (
 
 __all__ = [
     "DataLoader",
+    "Disambiguator",
     "EncodingConverter",
     "MorphologicalAnalysisResult",
     "MorphologicalAnalyzer",

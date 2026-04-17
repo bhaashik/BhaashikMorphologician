@@ -72,6 +72,22 @@ class MorphologicalGenerator(Protocol):
 
 
 @runtime_checkable
+class Disambiguator(Protocol):
+    """Selects the most likely analysis for each token in a sequence.
+
+    Takes a list of per-token candidate analyses and the surrounding surface
+    forms as context, and returns one chosen analysis per token.  Designed
+    as a plug-in point for rule-based, HMM, or neural disambiguation models.
+    """
+
+    def disambiguate(
+        self,
+        candidates: list[list[MorphologicalAnalysisResult]],
+        context: list[str],
+    ) -> list[MorphologicalAnalysisResult]: ...
+
+
+@runtime_checkable
 class MorphologyExporter(Protocol):
     """Serialises morphological data to a target format (e.g. Apertium .dix)."""
 

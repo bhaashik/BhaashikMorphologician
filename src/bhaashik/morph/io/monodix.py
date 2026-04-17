@@ -65,6 +65,31 @@ class ApertiumMonodixWriter:
     )
     category_template_names: dict[str, str] = field(default_factory=dict, init=False)
 
+    # ------------------------------------------------------------------
+    # MorphologyExporter protocol
+    # ------------------------------------------------------------------
+
+    @property
+    def format_name(self) -> str:
+        return "Apertium Monolingual Dictionary"
+
+    @property
+    def file_extension(self) -> str:
+        return ".dix"
+
+    def export(
+        self,
+        output_file: Path,
+        categories: list[ParadigmCategory],
+        fs_map: ParadigmFeatureMap,
+        lexicon: list[LexiconEntry],
+    ) -> None:
+        self.write_dictionary(output_file, categories, fs_map, lexicon)
+
+    # ------------------------------------------------------------------
+    # Core writer
+    # ------------------------------------------------------------------
+
     def write_dictionary(
         self,
         output_file: Path,
