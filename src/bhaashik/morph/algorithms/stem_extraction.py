@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from bhaashik.morph.util.graphemes import find_longest_common_prefix_graphemes, split_into_graphemes
+
 
 @dataclass(frozen=True, slots=True)
 class StemAffixResult:
@@ -13,6 +15,48 @@ class StemAffixResult:
     lemma_suffix: str
     inflected_prefix: str
     inflected_suffix: str
+
+
+@dataclass(frozen=True, slots=True)
+class MorphTransform:
+    """Compact representation of the lemma→surface transformation.
+
+    Stores the shared stem plus the diverging suffixes on each side, and
+    can render them directly as an Apertium pardef ``<p>`` element.
+    """
+
+    lemma: str
+    surface_form: str
+    common_stem: str
+    lemma_suffix: str
+    surface_suffix: str
+
+    def to_dix_entry(self) -> str:
+        """Render as an Apertium `<p><l>…</l><r>…</r></p>` fragment.
+
+        The ``<l>`` (analysis/lemma) side carries the lemma suffix after the
+        stem; the ``<r>`` (generation/surface) side carries the surface suffix.
+        If both sides are empty the form is identical to the stem and an
+        ``<i>`` element is emitted instead.
+        """
+        if not self.lemma_suffix and not self.surface_suffix:
+            return f"<i>{self.common_stem}</i>"
+        return f"<p><l>{self.lemma_suffix}</l><r>{self.surface_suffix}</r></p>"
+
+    @classmethod
+    def from_pair(cls, lemma: str, surface_form: str) -> MorphTransform:
+        """Derive a :class:`MorphTransform` from a lemma / surface-form pair."""
+        if not lemma or not surface_form:
+            return cls(lemma, surface_form, "", lemma or "", surface_form or "")
+        prefix_len = _lcp_length(lemma, surface_form)
+        stem = lemma[:prefix_len]
+        return cls(
+            lemma=lemma,
+            surface_form=surface_form,
+            common_stem=stem,
+            lemma_suffix=lemma[prefix_len:],
+            surface_suffix=surface_form[prefix_len:],
+        )
 
 
 class StemExtractionStrategy(Protocol):
@@ -31,7 +75,7 @@ class LongestCommonPrefixStrategy:
         if not lemma or not inflected_form:
             return StemAffixResult(lemma, inflected_form, "", "", lemma, "", inflected_form)
 
-        prefix_len = self._find_longest_common_prefix(lemma, inflected_form)
+        prefix_len = _lcp_length(lemma, inflected_form)
         stem = lemma[:prefix_len]
         lemma_suffix = lemma[prefix_len:]
         inflected_suffix = inflected_form[prefix_len:]
@@ -48,14 +92,6 @@ class LongestCommonPrefixStrategy:
 
     def get_strategy_name(self) -> str:
         return "Longest Common Prefix (LCP)"
-
-    @staticmethod
-    def _find_longest_common_prefix(first: str, second: str) -> int:
-        min_len = min(len(first), len(second))
-        index = 0
-        while index < min_len and first[index] == second[index]:
-            index += 1
-        return index
 
 
 class LongestCommonSubsequenceStrategy:
@@ -117,3 +153,52 @@ class LongestCommonSubsequenceStrategy:
                 col -= 1
 
         return "".join(lcs_chars)
+
+
+class GraphemeAwareLCPStrategy:
+    """Like :class:`LongestCommonPrefixStrategy` but splits at grapheme-cluster
+    boundaries rather than Unicode code-point boundaries.
+
+    This prevents the stem/suffix split from landing in the middle of a
+    Devanagari conjunct or vowel+virama sequence.
+    """
+
+    def extract(self, lemma: str | None, inflected_form: str | None) -> StemAffixResult:
+        if lemma is None or inflected_form is None:
+            return StemAffixResult(lemma, inflected_form, "", "", "", "", "")
+
+        if not lemma or not inflected_form:
+            return StemAffixResult(lemma, inflected_form, "", "", lemma, "", inflected_form)
+
+        g_lemma = split_into_graphemes(lemma)
+        g_inflected = split_into_graphemes(inflected_form)
+
+        common = find_longest_common_prefix_graphemes(lemma, inflected_form)
+        stem = "".join(g_lemma[:common])
+        lemma_suffix = "".join(g_lemma[common:])
+        inflected_suffix = "".join(g_inflected[common:])
+
+        return StemAffixResult(
+            lemma=lemma,
+            inflected_form=inflected_form,
+            stem=stem,
+            lemma_prefix="",
+            lemma_suffix=lemma_suffix,
+            inflected_prefix="",
+            inflected_suffix=inflected_suffix,
+        )
+
+    def get_strategy_name(self) -> str:
+        return "Grapheme-Aware Longest Common Prefix (GLCP)"
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _lcp_length(first: str, second: str) -> int:
+    min_len = min(len(first), len(second))
+    index = 0
+    while index < min_len and first[index] == second[index]:
+        index += 1
+    return index
