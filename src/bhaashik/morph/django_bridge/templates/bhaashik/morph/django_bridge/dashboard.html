@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bhaashik Morph Bridge</title>
+  <style>
+    body {
+      font-family: "Noto Sans", sans-serif;
+      margin: 2rem;
+      line-height: 1.5;
+      color: #17202a;
+      background: #f8fbfd;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #d8e5eb;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    code, pre {
+      background: #eef5f8;
+      border-radius: 6px;
+    }
+    code { padding: 0.1rem 0.25rem; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 0.75rem;
+    }
+    th, td {
+      text-align: left;
+      border-bottom: 1px solid #e4edf1;
+      padding: 0.45rem 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Bhaashik Morph Bridge</h1>
+  <p>This Django-mounted bridge exposes lightweight monodix runtime and verified Hindi tagset views while desktop wrapping remains owned by <strong>{{ bridge.desktop_wrapper_owner }}</strong>.</p>
+
+  <div class="panel">
+    <h2>Bridge Overview</h2>
+    <p><strong>Bridge:</strong> <code>{{ bridge.bridge }}</code></p>
+    <p><strong>Host role:</strong> {{ bridge.web_host_role }}</p>
+    <p><a href="{{ routes.overview_json }}">Overview JSON</a></p>
+  </div>
+
+  <div class="panel">
+    <h2>Runtime Preview</h2>
+    <p><strong>Sample analysis:</strong> houses -> {% for item in runtime_preview.analyses %}<code>{{ item.lemma }}&lt;{{ item.tags|join:'&gt;&lt;' }}&gt;</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <p><strong>Sample generation:</strong> house + <code>n|pl</code> -> {% for item in runtime_preview.generations %}<code>{{ item.surface }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <p><a href="{{ routes.runtime_preview_json }}">Runtime preview JSON</a></p>
+  </div>
+
+  <div class="panel">
+    <h2>Hindi Tagset Preview</h2>
+    <p><strong>Total tags:</strong> {{ hindi_tagset.tag_count }}</p>
+    <p><strong>Preview:</strong> {% for tag in hindi_tagset.tags_preview %}<code>{{ tag }}</code>{% if not forloop.last %} {% endif %}{% endfor %}</p>
+    <p><a href="{{ routes.hindi_tagset_json }}">Hindi tagset JSON</a></p>
+  </div>
+</body>
+</html>
+

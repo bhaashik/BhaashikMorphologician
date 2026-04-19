@@ -9,6 +9,7 @@ See [PORTING_PLAN.md](/data/projects/Bhaashik/BhaashikMorphologician/PORTING_PLA
 
 - the target package layout,
 - the phased migration plan,
+
 - the Java-to-Python module mapping,
 - the recommended implementation order.
 
@@ -113,6 +114,18 @@ The UI currently supports:
 - runtime analysis of a surface form,
 - runtime generation from a lemma and optional tag bundle,
 - optional loading with the PyFoma exact transducer backend.
+
+## Django Host Integration
+
+The project now also includes a lightweight Django plugin bridge for
+`DjangoCoreExtensibleProject`:
+
+- app: `bhaashik.morph.django_bridge`
+- urls: `bhaashik.morph.django_bridge.urls`
+- docs: `Django/README.md`
+
+This keeps generic multi-app web hosting in Django while leaving standalone
+desktop packaging to `BhaashikPyClient`.
 
 ## UV And Packaging
 
