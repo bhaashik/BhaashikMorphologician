@@ -5,3 +5,9 @@ build/
 .ruff_cache/
 .pytest_cache/
 __pycache__/
+.claude/
+.codex
+.coverage
+release/
+*.pyc
+tmp/

@@ -5,6 +5,9 @@ A project for creation and use of linguistic morphological data and its use for 
 
 This repository now contains the initial Python project scaffold and a concrete porting plan for the sibling Java project `../ApertiumDataCreator`.
 
+See [docs/ROOT-CLASSIFICATION.md](docs/ROOT-CLASSIFICATION.md) for the
+current root classification and current/transitional/local-only split.
+
 See [PORTING_PLAN.md](/data/projects/Bhaashik/BhaashikMorphologician/PORTING_PLAN.md) for:
 
 - the target package layout,
