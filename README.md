@@ -172,6 +172,12 @@ For an end-to-end scripted run, use:
 uv run python scripts/ml_ranker_workflow.py --aligned-input reports/morph-aligned.jsonl --output-dir reports/morph-ranker-workflow
 ```
 
+Generate a changelog stub from the latest git tag with:
+
+```bash
+uv run python scripts/release_notes_stub.py --repo-root . --output reports/release-notes.md
+```
+
 Ranking and disambiguation commands:
 
 ```bash

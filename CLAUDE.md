@@ -146,6 +146,12 @@ uv run python scripts/ml_ranker_workflow.py --aligned-input reports/morph-aligne
 
 The desktop UI also exposes the same workflow in-window, using the existing scripted pipeline under the hood, and runs it on a background task so the window stays responsive.
 
+Release-note stubs can be generated from the latest git tag with:
+
+```bash
+uv run python scripts/release_notes_stub.py --repo-root . --output reports/release-notes.md
+```
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 
