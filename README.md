@@ -135,6 +135,7 @@ Ranking and disambiguation commands:
 ```bash
 bhaashik-morph build-ranking-input reports/morph-train-instances.jsonl reports/morph-ranking.jsonl
 bhaashik-morph train-morph-ranker reports/morph-ranking.jsonl --config configs/morph-train.template.toml
+bhaashik-morph evaluate-morph-ranker reports/morph-ranking.jsonl --config configs/morph-infer.template.toml
 bhaashik-morph predict-morph-ranker reports/morph-ranking.jsonl reports/morph-predictions.jsonl --config configs/morph-infer.template.toml
 ```
 

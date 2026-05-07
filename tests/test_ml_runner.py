@@ -200,6 +200,73 @@ def test_train_and_predict_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) ->
     assert "predicted_index" in rows[0]
 
 
+def test_evaluate_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
+    ranking_path = tmp_path / "ranking.jsonl"
+    ranking_path.write_text(
+        json.dumps(
+            {
+                "example_id": "ex-1",
+                "input_type": "single-token",
+                "sentence_text": "<t> houses </t>",
+                "candidate_texts": ["cand-a", "cand-b"],
+                "model_input_texts": ["text-a", "text-b"],
+                "gold_index": 1,
+                "weight": 1.0,
+                "gold_features": {"UPOS": "NOUN"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "morph-infer.toml"
+    config_path.write_text(
+        "\n".join(
+            [
+                'language = "hin"',
+                'script = "Deva"',
+                f'checkpoint_path = "{tmp_path / "checkpoint"}"',
+                "batch_size = 1",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        GroupedCandidateTrainer,
+        "evaluate",
+        lambda self, dataset: TrainingMetrics(loss=0.25, accuracy=1.0, example_count=len(dataset)),
+    )
+    monkeypatch.setattr(
+        IndicBERTCandidateRanker,
+        "load_checkpoint",
+        classmethod(
+            lambda cls, checkpoint_path: IndicBERTCandidateRanker(
+                config=ModelConfig(model_name="fake-model"),
+                scoring_backend=lambda pairs: [0.1 + index for index, _ in enumerate(pairs)],
+            )
+        ),
+    )
+
+    report_output = tmp_path / "report.json"
+    result = runner.invoke(
+        app,
+        [
+            "evaluate-morph-ranker",
+            str(ranking_path),
+            "--config",
+            str(config_path),
+            "--report-output",
+            str(report_output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(report_output.read_text(encoding="utf-8"))
+    assert report["accuracy"] == 1.0
+    assert report["example_count"] == 1
+
+
 def test_indicbert_candidate_ranker_checkpoint_roundtrip_with_fakes(tmp_path: Path, monkeypatch) -> None:
     class FakeTokenizer:
         def __init__(self) -> None:

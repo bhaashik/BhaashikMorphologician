@@ -207,6 +207,47 @@ def cmd_predict_morph_ranker(
     rprint(f"[bold green]Wrote predictions:[/bold green] {output.resolve()}")
 
 
+@app.command("evaluate-morph-ranker")
+def cmd_evaluate_morph_ranker(
+    input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
+    config: Optional[Path] = typer.Option(
+        None,
+        "--config",
+        help="Optional TOML config file matching configs/morph-infer.template.toml",
+    ),
+    checkpoint: Optional[Path] = typer.Option(
+        None,
+        "--checkpoint",
+        help="Optional checkpoint directory. Defaults to the checkpoint in the config file.",
+    ),
+    report_output: Optional[Path] = typer.Option(
+        None,
+        "--report-output",
+        help="Optional JSON report path for the evaluation metrics",
+    ),
+) -> None:
+    """Evaluate a trained ranker on grouped ranking inputs."""
+    project_config = load_morph_project_config(config)
+    checkpoint_path = checkpoint or project_config.inference.checkpoint_path
+    if checkpoint_path is None:
+        raise typer.BadParameter("A checkpoint path must be provided through --checkpoint or the config file")
+
+    ranker = IndicBERTCandidateRanker.load_checkpoint(checkpoint_path)
+    dataset = RankingInputReader().read(input)
+    trainer = GroupedCandidateTrainer(ranker=ranker, config=project_config.training)
+    metrics = trainer.evaluate(dataset)
+    report = {
+        "loss": metrics.loss,
+        "accuracy": metrics.accuracy,
+        "example_count": metrics.example_count,
+        "checkpoint_path": str(checkpoint_path),
+    }
+    if report_output:
+        report_output.parent.mkdir(parents=True, exist_ok=True)
+        report_output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    rprint(json.dumps(report, indent=2, ensure_ascii=False))
+
+
 # ---------------------------------------------------------------------------
 # Monodix building
 # ---------------------------------------------------------------------------
