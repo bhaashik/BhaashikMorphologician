@@ -2,7 +2,7 @@
 
 ## Next Implementation Step
 
-- Add a publish command for the desktop release tree once the packaged artifact layout stabilizes.
+- Add release publication automation around `publish-desktop-release` once the staging layout settles.
 
 ## Follow-Up Work
 

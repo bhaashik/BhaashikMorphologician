@@ -250,6 +250,7 @@ UV_CACHE_DIR=/tmp/uv-cache uv sync --extra fst --extra desktop --extra bundle
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph build-desktop-client --dry-run
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph build-desktop-client
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph package-desktop-release
+UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph publish-desktop-release
 ```
 
 The desktop bundling path uses PyInstaller and includes `input/`, `mappings/`, and `reports/`
@@ -258,6 +259,9 @@ not cross-compilation.
 
 `package-desktop-release` now also writes a `RELEASE_NOTES.md` stub into the assembled release
 directory based on the latest git tag.
+
+`publish-desktop-release` promotes the prepared release tree into a versioned `publish/`
+directory and emits a small JSON manifest for downstream release automation.
 
 Release-facing desktop metadata now lives under:
 

@@ -155,6 +155,9 @@ uv run python scripts/release_notes_stub.py --repo-root . --output reports/relea
 The desktop release packager also writes a `RELEASE_NOTES.md` stub into the assembled release
 directory so packaging and release note generation stay in one workflow.
 
+The next release step is `publish-desktop-release`, which promotes the prepared release tree into
+a versioned `publish/` directory and writes a small manifest for downstream automation.
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 

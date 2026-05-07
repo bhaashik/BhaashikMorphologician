@@ -7,6 +7,7 @@
 - The desktop ML workflow now runs on a background task instead of blocking the UI thread.
 - Added a git-based release-notes stub generator for the latest tag.
 - The desktop release packager now writes a `RELEASE_NOTES.md` stub alongside the assembled native bundle.
+- Added a `publish-desktop-release` command that promotes the prepared release tree into a versioned publish directory.
 
 ## v1.1.3
 
