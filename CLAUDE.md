@@ -144,6 +144,8 @@ A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and ca
 uv run python scripts/ml_ranker_workflow.py --aligned-input reports/morph-aligned.jsonl --output-dir reports/morph-ranker-workflow
 ```
 
+The desktop UI also exposes the same workflow in-window, using the existing scripted pipeline under the hood.
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 

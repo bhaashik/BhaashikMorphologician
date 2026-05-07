@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from bhaashik.morph.fst import MonodixRuntime
+from bhaashik.morph.workflows.ml_ranker_workflow import MorphRankerWorkflowPaths, run_workflow
 
 
 def main() -> None:
@@ -38,3 +39,25 @@ class RuntimeController:
         if self.runtime is None:
             raise RuntimeError("Load a monodix file first.")
         return self.runtime
+
+
+class WorkflowController:
+    def run_ml_ranker_workflow(
+        self,
+        aligned_input: Path,
+        output_dir: Path,
+        train_config: Path,
+        infer_config: Path,
+        checkpoint_dir: Path | None = None,
+        include_scores: bool = False,
+    ) -> dict[str, object]:
+        return run_workflow(
+            MorphRankerWorkflowPaths(
+                aligned_input=aligned_input,
+                output_dir=output_dir,
+                train_config=train_config,
+                infer_config=infer_config,
+                checkpoint_dir=checkpoint_dir,
+                include_scores=include_scores,
+            )
+        )

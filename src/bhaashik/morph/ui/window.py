@@ -5,6 +5,7 @@ from pathlib import Path
 try:
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
+        QCheckBox,
         QFileDialog,
         QGridLayout,
         QGroupBox,
@@ -23,7 +24,7 @@ try:
 except ImportError:
     _PYSIDE6_AVAILABLE = False
 
-from bhaashik.morph.ui.app import RuntimeController
+from bhaashik.morph.ui.app import RuntimeController, WorkflowController
 
 
 class MainWindow(QMainWindow):
@@ -36,6 +37,7 @@ class MainWindow(QMainWindow):
         self._QMessageBox = QMessageBox
         self._Qt = Qt
         self.controller = RuntimeController()
+        self.workflow_controller = WorkflowController()
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -80,6 +82,31 @@ class MainWindow(QMainWindow):
         generate_layout.addWidget(self.generate_results, 1)
         grid.addWidget(generate_group, 0, 1)
 
+        workflow_group = QGroupBox("ML Workflow")
+        workflow_layout = QVBoxLayout(workflow_group)
+        workflow_grid = QGridLayout()
+        self.aligned_input_edit = QLineEdit("reports/morph-aligned.jsonl")
+        self.output_dir_edit = QLineEdit("reports/morph-ranker-workflow")
+        self.train_config_edit = QLineEdit("configs/morph-train.template.toml")
+        self.infer_config_edit = QLineEdit("configs/morph-infer.template.toml")
+        self.checkpoint_dir_edit = QLineEdit()
+        self.include_scores_check = QCheckBox("Include candidate scores in report")
+        self.run_workflow_button = QPushButton("Run ML Workflow")
+        workflow_grid.addWidget(QLabel("Aligned input"), 0, 0)
+        workflow_grid.addWidget(self.aligned_input_edit, 0, 1)
+        workflow_grid.addWidget(QLabel("Output dir"), 1, 0)
+        workflow_grid.addWidget(self.output_dir_edit, 1, 1)
+        workflow_grid.addWidget(QLabel("Train config"), 2, 0)
+        workflow_grid.addWidget(self.train_config_edit, 2, 1)
+        workflow_grid.addWidget(QLabel("Infer config"), 3, 0)
+        workflow_grid.addWidget(self.infer_config_edit, 3, 1)
+        workflow_grid.addWidget(QLabel("Checkpoint dir"), 4, 0)
+        workflow_grid.addWidget(self.checkpoint_dir_edit, 4, 1)
+        workflow_layout.addLayout(workflow_grid)
+        workflow_layout.addWidget(self.include_scores_check)
+        workflow_layout.addWidget(self.run_workflow_button)
+        grid.addWidget(workflow_group, 1, 0, 1, 2)
+
         layout.addLayout(grid, 1)
 
         status_group = QGroupBox("Status")
@@ -97,6 +124,7 @@ class MainWindow(QMainWindow):
         self.exact_button.clicked.connect(lambda: self._load_runtime(True))
         self.analyze_button.clicked.connect(self._run_analysis)
         self.generate_button.clicked.connect(self._run_generation)
+        self.run_workflow_button.clicked.connect(self._run_ml_workflow)
 
         if default_dix.exists():
             self._load_runtime(False)
@@ -172,6 +200,35 @@ class MainWindow(QMainWindow):
             )
         if not results:
             self.generate_results.addItem("(no generated forms)")
+
+    def _run_ml_workflow(self) -> None:
+        aligned_input = Path(self.aligned_input_edit.text()).expanduser()
+        output_dir = Path(self.output_dir_edit.text()).expanduser()
+        train_config = Path(self.train_config_edit.text()).expanduser()
+        infer_config = Path(self.infer_config_edit.text()).expanduser()
+        checkpoint_text = self.checkpoint_dir_edit.text().strip()
+        checkpoint_dir = Path(checkpoint_text).expanduser() if checkpoint_text else None
+        try:
+            result = self.workflow_controller.run_ml_ranker_workflow(
+                aligned_input=aligned_input,
+                output_dir=output_dir,
+                train_config=train_config,
+                infer_config=infer_config,
+                checkpoint_dir=checkpoint_dir,
+                include_scores=self.include_scores_check.isChecked(),
+            )
+        except Exception as exc:
+            self._show_error(str(exc))
+            return
+
+        self.status_box.append(
+            "ML workflow completed\n"
+            f"  aligned input: {aligned_input}\n"
+            f"  output dir: {output_dir.resolve()}\n"
+            f"  checkpoint dir: {result['checkpoint_dir']}\n"
+            f"  report: {result['report_output']}\n"
+            f"  predictions: {result['predictions_output']}\n"
+        )
 
     def _show_error(self, message: str) -> None:
         self.status_box.append(f"ERROR: {message}\n")

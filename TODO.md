@@ -2,11 +2,11 @@
 
 ## Next Implementation Step
 
-- Wire the ML commands into the desktop UI once you’re ready to revisit the GUI path.
+- Move the desktop ML workflow onto a background task so long runs do not block the UI thread.
 
 ## Follow-Up Work
 
-- Wire the ML commands into the desktop UI once you’re ready to revisit the GUI path.
+- Add a small release-notes generator that can summarize the latest tag into a changelog stub.
 
 ## Deferred
 

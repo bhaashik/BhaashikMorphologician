@@ -20,6 +20,7 @@ from bhaashik.morph.ml import (
     TrainingConfig,
 )
 from bhaashik.morph.ml.trainer import GroupedCandidateTrainer, TrainingMetrics
+from bhaashik.morph.ui.app import WorkflowController
 from bhaashik.morph.workflows import ml_ranker_workflow as workflow
 
 
@@ -908,6 +909,31 @@ def test_ml_ranker_workflow_end_to_end_with_fakes(tmp_path: Path, monkeypatch) -
     assert report_rows[0]["example_id"] == "ex-1"
     assert report_rows[0]["predicted_index"] == 1
     assert report_rows[0]["is_correct"] is True
+
+
+def test_workflow_controller_bridges_to_scripted_workflow(tmp_path: Path, monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_run_workflow(paths):
+        captured["paths"] = paths
+        return {"checkpoint_dir": str(tmp_path / "checkpoint"), "report_output": str(tmp_path / "report.jsonl"), "predictions_output": str(tmp_path / "predictions.jsonl")}
+
+    monkeypatch.setattr("bhaashik.morph.ui.app.run_workflow", fake_run_workflow)
+
+    controller = WorkflowController()
+    result = controller.run_ml_ranker_workflow(
+        aligned_input=tmp_path / "aligned.jsonl",
+        output_dir=tmp_path / "workflow",
+        train_config=tmp_path / "train.toml",
+        infer_config=tmp_path / "infer.toml",
+        checkpoint_dir=tmp_path / "checkpoint",
+        include_scores=True,
+    )
+
+    paths = captured["paths"]
+    assert paths.aligned_input == tmp_path / "aligned.jsonl"
+    assert paths.include_scores is True
+    assert result["checkpoint_dir"] == str(tmp_path / "checkpoint")
 
 
 def test_indicbert_candidate_ranker_checkpoint_roundtrip_with_fakes(tmp_path: Path, monkeypatch) -> None:
