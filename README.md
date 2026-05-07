@@ -256,6 +256,9 @@ The desktop bundling path uses PyInstaller and includes `input/`, `mappings/`, a
 inside the packaged client. Build on each target OS separately; this is a native-bundle workflow,
 not cross-compilation.
 
+`package-desktop-release` now also writes a `RELEASE_NOTES.md` stub into the assembled release
+directory based on the latest git tag.
+
 Release-facing desktop metadata now lives under:
 
 - [assets/icon.svg](assets/icon.svg)

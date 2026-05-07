@@ -6,6 +6,7 @@
 - Added a direct aligned-to-ranking workflow, a compact per-example ranker report, a batch ranking summary, a CSV export path, a scripted ML workflow, and a desktop UI bridge to the workflow.
 - The desktop ML workflow now runs on a background task instead of blocking the UI thread.
 - Added a git-based release-notes stub generator for the latest tag.
+- The desktop release packager now writes a `RELEASE_NOTES.md` stub alongside the assembled native bundle.
 
 ## v1.1.3
 

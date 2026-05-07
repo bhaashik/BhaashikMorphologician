@@ -2,7 +2,7 @@
 
 ## Next Implementation Step
 
-- Wire the release-notes stub into the publish/release flow once the CLI surface settles.
+- Add a publish command for the desktop release tree once the packaged artifact layout stabilizes.
 
 ## Follow-Up Work
 

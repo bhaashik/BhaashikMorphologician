@@ -63,6 +63,7 @@ from bhaashik.morph.util.monodix_script_converter import (
 from bhaashik.morph.util.tam import TAMMapper
 from bhaashik.morph.util.validation import CombinedValidator
 from bhaashik.morph.util.dix_semantics import compare_dix_files, normalize_dix_file
+from bhaashik.morph.workflows.desktop_release import package_desktop_release
 
 
 app = typer.Typer(
@@ -813,9 +814,16 @@ def cmd_package_desktop_release(
     release_dir: Path = typer.Option(
         Path("release/linux/BhaashikMorphologician"), help="Output release directory"
     ),
+    repo_root: Path = typer.Option(
+        Path("."), help="Repository root used to generate release notes from git tags"
+    ),
+    latest_tag: Optional[str] = typer.Option(
+        None, help="Optional tag name to summarize instead of the latest tag"
+    ),
 ) -> None:
     """Assemble a release directory around a built native desktop bundle."""
-    run_package_desktop_release(bundle_dir, release_dir)
+    result = package_desktop_release(bundle_dir, release_dir, repo_root=repo_root, latest_tag=latest_tag)
+    rprint(str(result.release_dir))
 
 
 # ---------------------------------------------------------------------------
@@ -910,51 +918,6 @@ def run_generate_monodix(
                 ]
             )
         )
-
-
-def run_package_desktop_release(bundle_dir: Path, release_dir: Path) -> None:
-    import shutil
-
-    bundle_dir = bundle_dir.resolve()
-    release_dir = release_dir.resolve()
-
-    if not bundle_dir.exists():
-        raise typer.BadParameter(f"Bundle directory not found: {bundle_dir}")
-
-    if release_dir.exists():
-        shutil.rmtree(release_dir)
-    release_dir.mkdir(parents=True, exist_ok=True)
-
-    shutil.copytree(bundle_dir, release_dir / bundle_dir.name)
-
-    packaging_root = Path("packaging/linux").resolve()
-    applications_dir = release_dir / "share" / "applications"
-    metainfo_dir = release_dir / "share" / "metainfo"
-    icons_dir = release_dir / "share" / "icons" / "hicolor" / "scalable" / "apps"
-    applications_dir.mkdir(parents=True, exist_ok=True)
-    metainfo_dir.mkdir(parents=True, exist_ok=True)
-    icons_dir.mkdir(parents=True, exist_ok=True)
-
-    shutil.copy2(
-        packaging_root / "bhaashik-morphologician.desktop",
-        applications_dir / "bhaashik-morphologician.desktop",
-    )
-    shutil.copy2(
-        packaging_root / "org.bhaashik.Morphologician.appdata.xml",
-        metainfo_dir / "org.bhaashik.Morphologician.appdata.xml",
-    )
-    shutil.copy2(Path("assets/icon.svg").resolve(), icons_dir / "bhaashik-morphologician.svg")
-
-    launcher = release_dir / "run-bhaashik-morphologician.sh"
-    launcher.write_text(
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n"
-        'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
-        'exec "$SCRIPT_DIR/BhaashikMorphologician/BhaashikMorphologician" "$@"\n',
-        encoding="utf-8",
-    )
-    launcher.chmod(0o755)
-    rprint(str(release_dir))
 
 
 def run_build_local_morph_dataset(

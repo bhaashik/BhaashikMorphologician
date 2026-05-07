@@ -45,6 +45,17 @@ def generate_release_notes_stub(repo_root: Path = Path("."), latest_tag: str | N
     )
 
 
+def write_release_notes_stub(
+    output_path: Path,
+    repo_root: Path = Path("."),
+    latest_tag: str | None = None,
+) -> ReleaseNotesStub:
+    stub = generate_release_notes_stub(repo_root, latest_tag=latest_tag)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(stub.to_markdown(), encoding="utf-8")
+    return stub
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Generate a changelog stub for the latest git tag.")
     parser.add_argument(

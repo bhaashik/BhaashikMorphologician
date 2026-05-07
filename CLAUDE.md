@@ -152,6 +152,9 @@ Release-note stubs can be generated from the latest git tag with:
 uv run python scripts/release_notes_stub.py --repo-root . --output reports/release-notes.md
 ```
 
+The desktop release packager also writes a `RELEASE_NOTES.md` stub into the assembled release
+directory so packaging and release note generation stay in one workflow.
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 
