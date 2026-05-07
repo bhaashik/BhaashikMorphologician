@@ -1,0 +1,16 @@
+language = "hin"
+script = "Deva"
+model_name = "ai4bharat/IndicBERTv2-MLM-only"
+monodix_path = "input/hindi/apertium-hin.hin.dix"
+unimorph_path = "input/hindi/unimorph.tsv"
+train_path = "reports/morph-train.jsonl"
+validation_path = "reports/morph-valid.jsonl"
+test_path = "reports/morph-test.jsonl"
+max_sequence_length = 256
+candidate_limit = 32
+batch_size = 8
+learning_rate = 5.0e-5
+num_epochs = 3
+weight_decay = 0.01
+target_start_token = "<t>"
+target_end_token = "</t>"

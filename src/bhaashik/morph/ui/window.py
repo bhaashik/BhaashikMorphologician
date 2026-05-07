@@ -45,12 +45,12 @@ class MainWindow(QMainWindow):
         self.dix_path_edit = QLineEdit(str(default_dix))
         self.load_button = QPushButton("Load")
         self.browse_button = QPushButton("Browse")
-        self.pyfoma_button = QPushButton("Load With PyFoma")
+        self.exact_button = QPushButton("Load With Exact FST")
         file_layout.addWidget(QLabel("File"))
         file_layout.addWidget(self.dix_path_edit, 1)
         file_layout.addWidget(self.browse_button)
         file_layout.addWidget(self.load_button)
-        file_layout.addWidget(self.pyfoma_button)
+        file_layout.addWidget(self.exact_button)
         layout.addWidget(file_group)
 
         grid = QGridLayout()
@@ -94,7 +94,7 @@ class MainWindow(QMainWindow):
 
         self.browse_button.clicked.connect(self._choose_dix)
         self.load_button.clicked.connect(lambda: self._load_runtime(False))
-        self.pyfoma_button.clicked.connect(lambda: self._load_runtime(True))
+        self.exact_button.clicked.connect(lambda: self._load_runtime(True))
         self.analyze_button.clicked.connect(self._run_analysis)
         self.generate_button.clicked.connect(self._run_generation)
 
@@ -111,18 +111,22 @@ class MainWindow(QMainWindow):
         if path:
             self.dix_path_edit.setText(path)
 
-    def _load_runtime(self, build_pyfoma_index: bool) -> None:
+    def _load_runtime(self, build_exact_index: bool) -> None:
         dix_path = Path(self.dix_path_edit.text()).expanduser()
         try:
             runtime = self.controller.load_monodix(
                 dix_path,
-                build_pyfoma_index=build_pyfoma_index,
+                build_exact_index=build_exact_index,
             )
         except Exception as exc:
             self._show_error(str(exc))
             return
 
-        backend = "pyfoma exact transducer" if runtime.pyfoma_index.available else "Python runtime"
+        backend = (
+            f"{runtime.exact_index.backend} exact transducer"
+            if runtime.exact_index.available
+            else "Python runtime"
+        )
         self.status_box.append(
             f"Loaded {dix_path}\n"
             f"  surfaces: {runtime.surface_count}\n"

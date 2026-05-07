@@ -26,10 +26,10 @@ class RuntimeController:
         self.runtime: MonodixRuntime | None = None
         self.loaded_path: Path | None = None
 
-    def load_monodix(self, dix_path: Path, *, build_pyfoma_index: bool = False) -> MonodixRuntime:
+    def load_monodix(self, dix_path: Path, *, build_exact_index: bool = False) -> MonodixRuntime:
         self.runtime = MonodixRuntime.from_monodix(
             dix_path,
-            build_pyfoma_index=build_pyfoma_index,
+            build_exact_index=build_exact_index,
         )
         self.loaded_path = dix_path
         return self.runtime

@@ -57,7 +57,8 @@ src/bhaashik/morph/
 │   ├── validation.py          # CombinedValidator (XML + optional lt-comp)
 │   └── dix_semantics.py       # DIX comparison and normalization
 ├── notation/hindi_monodix.py  # Conversion between Hindi Monodix, UD, CPG tags
-├── fst/monodix_runtime.py     # MonodixRuntime — analysis/generation, optional PyFoma
+├── fst/monodix_runtime.py     # MonodixRuntime — analysis/generation, optional exact FST
+├── ml/                  # Local morphology dataset, ranking, inference scaffolding
 ├── ui/                  # PySide6 desktop app (requires `desktop` extra)
 └── deploy/desktop.py    # PyInstaller bundling (requires `bundle` extra)
 ```
@@ -105,12 +106,13 @@ Build configs use TOML (see `configs/apertium-build.template.toml`). Key fields:
 
 | Extra | Purpose |
 |-------|---------|
-| `fst` | PyFoma transducer backend for `MonodixRuntime` |
+| `fst` | Pynini exact-FST backend for `MonodixRuntime` |
 | `desktop` | PySide6 UI |
 | `bundle` | PyInstaller for standalone desktop client |
 | `dev` | pytest + ruff |
+| `ml` | Torch/Transformers ranking and disambiguation scaffolding |
 
-Guards in code: `fst/` imports `pyfoma` lazily; `ui/` requires PySide6; skip `test_desktop_build.py` if PyInstaller is absent.
+Guards in code: `fst/` imports exact-FST backends lazily; `ui/` requires PySide6; skip `test_desktop_build.py` if PyInstaller is absent.
 
 ## Porting Status
 

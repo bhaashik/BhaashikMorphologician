@@ -8,7 +8,7 @@ This repository now contains the initial Python project scaffold and a concrete 
 See [docs/ROOT-CLASSIFICATION.md](docs/ROOT-CLASSIFICATION.md) for the
 current root classification and current/transitional/local-only split.
 
-See [PORTING_PLAN.md](/data/projects/Bhaashik/BhaashikMorphologician/PORTING_PLAN.md) for:
+See [PORTING_PLAN.md](PORTING_PLAN.md) for:
 
 - the target package layout,
 - the phased migration plan,
@@ -18,7 +18,7 @@ See [PORTING_PLAN.md](/data/projects/Bhaashik/BhaashikMorphologician/PORTING_PLA
 
 ## Editable mappings
 
-Morph feature mappings are stored as plain TOML files under [mappings/](/data/projects/Bhaashik/BhaashikMorphologician/mappings).
+Morph feature mappings are stored as plain TOML files under [mappings/](mappings/).
 
 - edit existing mapping files directly in a text editor,
 - add new mapping files without changing Python code,
@@ -27,11 +27,11 @@ Morph feature mappings are stored as plain TOML files under [mappings/](/data/pr
 
 Notation mappings now also include:
 
-- [CustomToHindiMonodix.toml](/data/projects/Bhaashik/BhaashikMorphologician/mappings/CustomToHindiMonodix.toml)
-- [UDToHindiMonodix.toml](/data/projects/Bhaashik/BhaashikMorphologician/mappings/UDToHindiMonodix.toml)
-- [CPGToHindiMonodix.toml](/data/projects/Bhaashik/BhaashikMorphologician/mappings/CPGToHindiMonodix.toml)
-- [HindiMonodixToCPG.toml](/data/projects/Bhaashik/BhaashikMorphologician/mappings/HindiMonodixToCPG.toml)
-- [HindiMonodixToUD.toml](/data/projects/Bhaashik/BhaashikMorphologician/mappings/HindiMonodixToUD.toml)
+- [CustomToHindiMonodix.toml](mappings/CustomToHindiMonodix.toml)
+- [UDToHindiMonodix.toml](mappings/UDToHindiMonodix.toml)
+- [CPGToHindiMonodix.toml](mappings/CPGToHindiMonodix.toml)
+- [HindiMonodixToCPG.toml](mappings/HindiMonodixToCPG.toml)
+- [HindiMonodixToUD.toml](mappings/HindiMonodixToUD.toml)
 
 These are intended to keep Hindi monodix notation as the central notation layer:
 
@@ -51,7 +51,7 @@ that would otherwise be lost.
 The Apertium build pipeline can also be configured from a text editor.
 
 - use CLI flags directly, or
-- create a TOML config based on [apertium-build.template.toml](/data/projects/Bhaashik/BhaashikMorphologician/configs/apertium-build.template.toml)
+- create a TOML config based on [apertium-build.template.toml](configs/apertium-build.template.toml)
 - choose the `pardef_strategy` and, for `CATEGORY_TEMPLATE`, the `category_template_pardef_naming` mode
 
 The naming mode matters because the sibling Java project contains multiple output styles:
@@ -69,7 +69,7 @@ bhaashik-morph build-monodix --config configs/my-build.toml
 
 Verified Hindi/Apertium tag inventory is available in:
 
-- [apertium-hin.hin.dix](/data/projects/Bhaashik/BhaashikMorphologician/input/hindi/apertium-hin.hin.dix)
+- [apertium-hin.hin.dix](input/hindi/apertium-hin.hin.dix)
 
 Useful commands:
 
@@ -88,20 +88,52 @@ bhaashik-morph audit-hindi-notation --output reports/hindi-notation-audit.txt
 The repository now includes a monodix runtime module for direct analysis and generation from
 an Apertium `.dix` file, independent of script/notation. The runtime parses `pardef`s and
 main/final sections, expands exact lexical entries, keeps regex-based final entries for
-analysis, and can optionally build an exact-form PyFoma transducer.
+analysis, and can optionally build an exact-form FST transducer. The packaged `fst`
+extra installs Pynini; legacy PyFoma-backed exact indexes are still accepted when PyFoma
+is already present in the environment.
 
 Useful commands:
 
 ```bash
 bhaashik-morph analyze-monodix input/hindi/apertium-hin.hin.dix भारत
 bhaashik-morph generate-monodix input/hindi/apertium-hin.hin.dix भारत --tags np|top|sg
-bhaashik-morph analyze-monodix input/hindi/apertium-hin.hin.dix भारत --pyfoma
-bhaashik-morph generate-monodix input/hindi/apertium-hin.hin.dix भारत --tags np|top|sg --pyfoma
+bhaashik-morph analyze-monodix input/hindi/apertium-hin.hin.dix भारत --exact-fst
+bhaashik-morph generate-monodix input/hindi/apertium-hin.hin.dix भारत --tags np|top|sg --exact-fst
 ```
 
 The plain runtime returns tabular results with surface, lemma, tag bundle, `pardef`, and
-section. The `--pyfoma` mode returns exact transducer results for the exact-form inventory
-compiled from the monodix.
+section. The `--exact-fst` mode returns exact transducer results for the exact-form inventory
+compiled from the monodix. `--pyfoma` remains available as a compatibility alias.
+
+## Local Morphology Datasets
+
+The `ml` package scaffolds local-word-group morphology datasets for candidate ranking and
+disambiguation. It starts from JSONL sentence records, expands token-level candidates through
+a monodix runtime, optionally merges local group hints, and writes both a dataset JSONL and
+an audit report.
+
+Example input row:
+
+```json
+{"example_id":"ex1","sentence_tokens":["these","houses","exist"],"local_group_hints":[{"start_index":1,"end_index":2,"features":["N","PL"],"source":"unimorph"}]}
+```
+
+Useful command:
+
+```bash
+bhaashik-morph build-local-morph-dataset sentences.jsonl reports/local-morph.jsonl \
+  --audit-output reports/local-morph-audit.txt \
+  --language hin \
+  --monodix input/hindi/apertium-hin.hin.dix
+```
+
+If input rows include `gold_local_groups`, the same command can also write alignment and
+exact-match training data with `--alignment-output` and `--aligned-output`.
+
+Configuration templates for the ranking pipeline live in:
+
+- [morph-train.template.toml](configs/morph-train.template.toml)
+- [morph-infer.template.toml](configs/morph-infer.template.toml)
 
 ## Desktop UI
 
@@ -116,7 +148,7 @@ The UI currently supports:
 - loading a monodix file,
 - runtime analysis of a surface form,
 - runtime generation from a lemma and optional tag bundle,
-- optional loading with the PyFoma exact transducer backend.
+- optional loading with an exact FST backend.
 
 ## Django Host Integration
 
@@ -144,10 +176,11 @@ UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph-ui
 
 Current extras:
 
-- `fst`: installs `pyfoma`
+- `fst`: installs `pynini` for the exact FST backend
 - `desktop`: installs `PySide6`
 - `bundle`: installs `PyInstaller`
 - `dev`: installs `pytest`, `ruff`, and development tooling
+- `ml`: installs `torch`, `transformers`, `datasets`, and related ranking dependencies
 
 For desktop distribution, the project now has the correct script entry points and dependency
 separation for a portable client build workflow.
@@ -167,9 +200,9 @@ not cross-compilation.
 
 Release-facing desktop metadata now lives under:
 
-- [assets/icon.svg](/data/projects/Bhaashik/BhaashikMorphologician/assets/icon.svg)
-- [bhaashik-morphologician.desktop](/data/projects/Bhaashik/BhaashikMorphologician/packaging/linux/bhaashik-morphologician.desktop)
-- [org.bhaashik.Morphologician.appdata.xml](/data/projects/Bhaashik/BhaashikMorphologician/packaging/linux/org.bhaashik.Morphologician.appdata.xml)
+- [assets/icon.svg](assets/icon.svg)
+- [bhaashik-morphologician.desktop](packaging/linux/bhaashik-morphologician.desktop)
+- [org.bhaashik.Morphologician.appdata.xml](packaging/linux/org.bhaashik.Morphologician.appdata.xml)
 
 The release packager assembles a Linux release tree with:
 

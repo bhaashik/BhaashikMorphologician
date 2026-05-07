@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
+import json
 import tomllib
 
 import typer
@@ -18,6 +19,13 @@ from bhaashik.morph.io import (
 )
 from bhaashik.morph.deploy import DesktopBuildConfig, build_pyinstaller_command, run_pyinstaller_build
 from bhaashik.morph.fst import MonodixRuntime
+from bhaashik.morph.ml import (
+    DEFAULT_LANGUAGE_REGISTRY,
+    JsonlSentenceReader,
+    LocalMorphCorpusBuilder,
+    LocalMorphGoldAligner,
+    collect_gold_records,
+)
 from bhaashik.morph.notation import (
     convert_custom_record_to_hindi_monodix,
     convert_feature_record_to_hindi_monodix,
@@ -58,6 +66,47 @@ app = typer.Typer(
 
 def main() -> None:
     app()
+
+
+# ---------------------------------------------------------------------------
+# Local morphology dataset building
+# ---------------------------------------------------------------------------
+
+
+@app.command("build-local-morph-dataset")
+def cmd_build_local_morph_dataset(
+    input: Path = typer.Argument(..., help="JSONL file with sentence_tokens and optional local_group_hints"),
+    output: Path = typer.Argument(..., help="Output JSONL dataset path"),
+    audit_output: Path = typer.Option(..., "--audit-output", help="Output text audit report path"),
+    alignment_output: Optional[Path] = typer.Option(
+        None,
+        "--alignment-output",
+        help="Optional text report path for gold alignment, if gold_local_groups are present",
+    ),
+    aligned_output: Optional[Path] = typer.Option(
+        None,
+        "--aligned-output",
+        help="Optional JSONL path for exact-match aligned examples, if gold_local_groups are present",
+    ),
+    language: str = typer.Option("hin", "--language", help="Language code from the local registry"),
+    monodix: Path = typer.Option(..., "--monodix", help="Monodix .dix file used for candidate generation"),
+    drop_missing_candidates: bool = typer.Option(
+        True,
+        "--drop-missing-candidates/--keep-missing-candidates",
+        help="Drop local groups whose token-level monodix candidates are missing",
+    ),
+) -> None:
+    """Build a local-word-group morphology dataset and audit report from a JSONL corpus."""
+    run_build_local_morph_dataset(
+        input,
+        output,
+        audit_output,
+        alignment_output,
+        aligned_output,
+        language,
+        monodix,
+        drop_missing_candidates,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -215,10 +264,15 @@ def cmd_compare_dix(
 def cmd_analyze_monodix(
     dix: Path = typer.Argument(..., help="Monodix .dix file"),
     surface: str = typer.Argument(..., help="Surface form to analyze"),
-    pyfoma: bool = typer.Option(False, "--pyfoma", help="Use the pyfoma exact transducer where available"),
+    exact_fst: bool = typer.Option(
+        False,
+        "--exact-fst",
+        "--pyfoma",
+        help="Use the exact FST backend where available",
+    ),
 ) -> None:
     """Analyze a surface form against a monodix file."""
-    run_analyze_monodix(dix, surface, pyfoma)
+    run_analyze_monodix(dix, surface, exact_fst)
 
 
 @app.command("generate-monodix")
@@ -226,10 +280,15 @@ def cmd_generate_monodix(
     dix: Path = typer.Argument(..., help="Monodix .dix file"),
     lemma: str = typer.Argument(..., help="Lemma to generate from"),
     tags: Optional[str] = typer.Option(None, "--tags", help="Optional tag bundle such as n|m|sg"),
-    pyfoma: bool = typer.Option(False, "--pyfoma", help="Use the pyfoma exact transducer where available"),
+    exact_fst: bool = typer.Option(
+        False,
+        "--exact-fst",
+        "--pyfoma",
+        help="Use the exact FST backend where available",
+    ),
 ) -> None:
     """Generate forms from a lemma and optional tag bundle against a monodix file."""
-    run_generate_monodix(dix, lemma, tags, pyfoma)
+    run_generate_monodix(dix, lemma, tags, exact_fst)
 
 
 # ---------------------------------------------------------------------------
@@ -504,10 +563,10 @@ def run_normalize_dix(input_path: Path, output_path: Path) -> None:
     normalize_dix_file(input_path, output_path)
 
 
-def run_analyze_monodix(dix_path: Path, surface: str, use_pyfoma: bool) -> None:
-    runtime = MonodixRuntime.from_monodix(dix_path, build_pyfoma_index=use_pyfoma)
-    if use_pyfoma:
-        for analysis in runtime.analyze_with_pyfoma(surface):
+def run_analyze_monodix(dix_path: Path, surface: str, use_exact_fst: bool) -> None:
+    runtime = MonodixRuntime.from_monodix(dix_path, build_exact_index=use_exact_fst)
+    if use_exact_fst:
+        for analysis in runtime.analyze_with_exact_index(surface):
             rprint(analysis)
         return
     for analysis in runtime.analyze(surface):
@@ -528,12 +587,12 @@ def run_generate_monodix(
     dix_path: Path,
     lemma: str,
     tags: str | None,
-    use_pyfoma: bool,
+    use_exact_fst: bool,
 ) -> None:
-    runtime = MonodixRuntime.from_monodix(dix_path, build_pyfoma_index=use_pyfoma)
-    if use_pyfoma:
+    runtime = MonodixRuntime.from_monodix(dix_path, build_exact_index=use_exact_fst)
+    if use_exact_fst:
         analysis_string = lemma if not tags else f"{lemma}<{'><'.join(tags.split('|'))}>"
-        for surface in runtime.generate_with_pyfoma(analysis_string):
+        for surface in runtime.generate_with_exact_index(analysis_string):
             rprint(surface)
         return
     for generation in runtime.generate(lemma, tags):
@@ -593,6 +652,69 @@ def run_package_desktop_release(bundle_dir: Path, release_dir: Path) -> None:
     )
     launcher.chmod(0o755)
     rprint(str(release_dir))
+
+
+def run_build_local_morph_dataset(
+    input_path: Path,
+    output_path: Path,
+    audit_output_path: Path,
+    alignment_output_path: Path | None,
+    aligned_output_path: Path | None,
+    language_code: str,
+    monodix_path: Path,
+    drop_missing_candidates: bool,
+) -> None:
+    if not DEFAULT_LANGUAGE_REGISTRY.has(language_code):
+        raise typer.BadParameter(f"Unknown language code: {language_code}")
+    language = DEFAULT_LANGUAGE_REGISTRY.get(language_code)
+    runtime = MonodixRuntime.from_monodix(monodix_path)
+    builder = LocalMorphCorpusBuilder(
+        runtime=runtime,
+        language=language,
+        drop_missing_candidates=drop_missing_candidates,
+    )
+    records = JsonlSentenceReader().read(input_path)
+    result = builder.build_from_records(records)
+    gold_records = collect_gold_records(records)
+    result.dataset.write_jsonl(output_path)
+    audit_output_path.parent.mkdir(parents=True, exist_ok=True)
+    audit_output_path.write_text(result.audit_report.to_text() + "\n", encoding="utf-8")
+    alignment_summary: dict[str, object] = {
+        "gold_records": len(gold_records),
+    }
+    if gold_records:
+        alignment = LocalMorphGoldAligner(language).align_dataset(result.dataset, gold_records)
+        alignment_summary.update(
+            {
+                "exact_matches": alignment.report.exact_matches,
+                "ambiguous_matches": alignment.report.ambiguous_matches,
+                "no_candidate_match": alignment.report.no_candidate_match,
+                "missing_gold": alignment.report.missing_gold,
+                "combination_search_skipped": alignment.report.combination_search_skipped,
+            }
+        )
+        if alignment_output_path is not None:
+            alignment_output_path.parent.mkdir(parents=True, exist_ok=True)
+            alignment_output_path.write_text(alignment.report.to_text() + "\n", encoding="utf-8")
+            alignment_summary["alignment_output"] = str(alignment_output_path)
+        if aligned_output_path is not None:
+            alignment.write_aligned_jsonl(aligned_output_path)
+            alignment_summary["aligned_output"] = str(aligned_output_path)
+
+    rprint(
+        json.dumps(
+            {
+                "input_records": len(records),
+                "dataset_examples": len(result.dataset),
+                "audit_total_groups": result.audit_report.total_groups,
+                "audit_dropped_groups": result.audit_report.dropped_groups,
+                "output": str(output_path),
+                "audit_output": str(audit_output_path),
+                **alignment_summary,
+            },
+            ensure_ascii=False,
+        )
+    )
 
 
 def run_map_af(input_path: Path, mapping_path: Path, output_path: Path | None) -> None:

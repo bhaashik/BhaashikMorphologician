@@ -1,4 +1,5 @@
 from pathlib import Path
+import importlib.util
 
 from bhaashik.morph.fst import MonodixRuntime
 
@@ -44,12 +45,17 @@ def test_runtime_handles_final_regex_entries() -> None:
     assert analyses[0].tags == ("cm",)
 
 
-def test_runtime_builds_pyfoma_exact_transducer() -> None:
+def test_runtime_builds_exact_transducer() -> None:
     runtime = MonodixRuntime.from_monodix(
         PROJECT_ROOT / "tests/fixtures/sample_runtime.dix",
-        build_pyfoma_index=True,
+        build_exact_index=True,
     )
 
-    assert runtime.pyfoma_index.available
-    assert "house<n><pl>" in runtime.analyze_with_pyfoma("houses")
-    assert "houses" in runtime.generate_with_pyfoma("house<n><pl>")
+    if not (importlib.util.find_spec("pynini") or importlib.util.find_spec("pyfoma")):
+        assert not runtime.exact_index.available
+        return
+
+    assert runtime.exact_index.available
+    assert runtime.exact_index.backend in {"pynini", "pyfoma"}
+    assert "house<n><pl>" in runtime.analyze_with_exact_index("houses")
+    assert "houses" in runtime.generate_with_exact_index("house<n><pl>")

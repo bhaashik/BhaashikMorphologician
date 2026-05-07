@@ -1,0 +1,10 @@
+language = "hin"
+script = "Deva"
+model_name = "ai4bharat/IndicBERTv2-MLM-only"
+monodix_path = "input/hindi/apertium-hin.hin.dix"
+unimorph_path = "input/hindi/unimorph.tsv"
+checkpoint_path = "build/morph-ranker/checkpoint"
+max_sequence_length = 256
+candidate_limit = 32
+target_start_token = "<t>"
+target_end_token = "</t>"

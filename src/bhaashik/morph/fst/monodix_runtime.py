@@ -65,10 +65,12 @@ class MonodixLexiconEntry:
 
 
 @dataclass(slots=True)
-class MonodixPyfomaIndex:
+class MonodixExactIndex:
     surface_acceptor: object | None
     analysis_acceptor: object | None
     exact_transducer: object | None = None
+    inverse_transducer: object | None = None
+    backend: str = ""
 
     @property
     def available(self) -> bool:
@@ -88,8 +90,8 @@ class MonodixRuntime:
     lemma_to_generations: dict[str, list[MonodixGenerationResult]]
     regex_entries: list[tuple[re.Pattern[str], MonodixAnalysisResult]]
     sdefs: frozenset[str] = field(default_factory=frozenset)
-    pyfoma_index: MonodixPyfomaIndex = field(
-        default_factory=lambda: MonodixPyfomaIndex(None, None)
+    exact_index: MonodixExactIndex = field(
+        default_factory=lambda: MonodixExactIndex(None, None)
     )
 
     @classmethod
@@ -97,8 +99,11 @@ class MonodixRuntime:
         cls,
         monodix_path: Path,
         *,
-        build_pyfoma_index: bool = False,
+        build_exact_index: bool = False,
+        build_pyfoma_index: bool | None = None,
     ) -> MonodixRuntime:
+        if build_pyfoma_index:
+            build_exact_index = True
         root = ET.parse(monodix_path).getroot()
         sdefs = frozenset(
             sdef.attrib["n"] for sdef in root.findall("./sdefs/sdef") if "n" in sdef.attrib
@@ -155,8 +160,8 @@ class MonodixRuntime:
             sdefs=sdefs,
         )
 
-        if build_pyfoma_index:
-            runtime.pyfoma_index = runtime.build_pyfoma_index()
+        if build_exact_index:
+            runtime.exact_index = runtime.build_exact_index()
 
         return runtime
 
@@ -263,12 +268,7 @@ class MonodixRuntime:
         tags = [part.rstrip(">") for part in rest.split("><") if part]
         return self.generate(lemma, tags)
 
-    def build_pyfoma_index(self) -> MonodixPyfomaIndex:
-        try:
-            from pyfoma import FST
-        except ImportError:
-            return MonodixPyfomaIndex(None, None, None)
-
+    def build_exact_index(self) -> MonodixExactIndex:
         exact_pairs = sorted(
             {
                 (analysis.surface, analysis.analysis_string)
@@ -277,10 +277,41 @@ class MonodixRuntime:
             }
         )
         if not exact_pairs:
-            return MonodixPyfomaIndex(None, None, None)
+            return MonodixExactIndex(None, None, None)
+
+        try:
+            import pynini
+        except ImportError:
+            pynini = None
+
+        if pynini is not None:
+            exact_transducer = pynini.string_map(exact_pairs).optimize()
+            inverse_transducer = pynini.invert(pynini.string_map(exact_pairs)).optimize()
+            surface_acceptor = pynini.union(*sorted(self.surface_to_analyses.keys())).optimize()
+            analysis_acceptor = pynini.union(
+                *sorted(
+                    {
+                        analysis.analysis_string
+                        for analyses in self.surface_to_analyses.values()
+                        for analysis in analyses
+                    }
+                )
+            ).optimize()
+            return MonodixExactIndex(
+                surface_acceptor=surface_acceptor,
+                analysis_acceptor=analysis_acceptor,
+                exact_transducer=exact_transducer,
+                inverse_transducer=inverse_transducer,
+                backend="pynini",
+            )
+
+        try:
+            from pyfoma import FST
+        except ImportError:
+            return MonodixExactIndex(None, None, None)
 
         regex_expression = " | ".join(
-            f"{_quote_pyfoma_token(surface)}:{_quote_pyfoma_token(analysis)}"
+            f"{_quote_exact_token(surface)}:{_quote_exact_token(analysis)}"
             for surface, analysis in exact_pairs
         )
         exact_transducer = FST.re(regex_expression)
@@ -295,39 +326,60 @@ class MonodixRuntime:
                 }
             )
         )
-        return MonodixPyfomaIndex(
+        return MonodixExactIndex(
             surface_acceptor=surface_acceptor,
             analysis_acceptor=analysis_acceptor,
             exact_transducer=exact_transducer,
+            backend="pyfoma",
         )
 
-    def save_pyfoma_index(self, output_dir: Path) -> None:
-        index = self.pyfoma_index if self.pyfoma_index.available else self.build_pyfoma_index()
+    def save_exact_index(self, output_dir: Path) -> None:
+        index = self.exact_index if self.exact_index.available else self.build_exact_index()
         if not index.available:
-            raise RuntimeError("pyfoma is not available in the current Python environment")
+            raise RuntimeError("No exact FST backend is available in the current Python environment")
         output_dir.mkdir(parents=True, exist_ok=True)
-        index.surface_acceptor.save(str(output_dir / "surface_acceptor.fst"))
-        index.analysis_acceptor.save(str(output_dir / "analysis_acceptor.fst"))
-        index.exact_transducer.save(str(output_dir / "exact_transducer.fst"))
-        self.pyfoma_index = index
+        _save_exact_object(index.surface_acceptor, output_dir / "surface_acceptor.fst")
+        _save_exact_object(index.analysis_acceptor, output_dir / "analysis_acceptor.fst")
+        _save_exact_object(index.exact_transducer, output_dir / "exact_transducer.fst")
+        self.exact_index = index
 
-    def analyze_with_pyfoma(self, surface: str) -> list[str]:
-        index = self.pyfoma_index if self.pyfoma_index.available else self.build_pyfoma_index()
+    def analyze_with_exact_index(self, surface: str) -> list[str]:
+        index = self.exact_index if self.exact_index.available else self.build_exact_index()
         if not index.available:
-            raise RuntimeError("pyfoma is not available in the current Python environment")
-        self.pyfoma_index = index
-        analyses = list(index.exact_transducer.generate(surface))
+            raise RuntimeError("No exact FST backend is available in the current Python environment")
+        self.exact_index = index
+        analyses = _run_exact_generate(index, surface)
         for pattern, template in self.regex_entries:
             if pattern.fullmatch(surface):
                 analyses.append(template.analysis_string if template.lemma else surface)
         return analyses
 
-    def generate_with_pyfoma(self, analysis: str) -> list[str]:
-        index = self.pyfoma_index if self.pyfoma_index.available else self.build_pyfoma_index()
+    def generate_with_exact_index(self, analysis: str) -> list[str]:
+        index = self.exact_index if self.exact_index.available else self.build_exact_index()
         if not index.available:
-            raise RuntimeError("pyfoma is not available in the current Python environment")
-        self.pyfoma_index = index
-        return list(index.exact_transducer.analyze(analysis))
+            raise RuntimeError("No exact FST backend is available in the current Python environment")
+        self.exact_index = index
+        return _run_exact_analyze(index, analysis)
+
+    @property
+    def pyfoma_index(self) -> MonodixExactIndex:
+        return self.exact_index
+
+    @pyfoma_index.setter
+    def pyfoma_index(self, value: MonodixExactIndex) -> None:
+        self.exact_index = value
+
+    def build_pyfoma_index(self) -> MonodixExactIndex:
+        return self.build_exact_index()
+
+    def save_pyfoma_index(self, output_dir: Path) -> None:
+        self.save_exact_index(output_dir)
+
+    def analyze_with_pyfoma(self, surface: str) -> list[str]:
+        return self.analyze_with_exact_index(surface)
+
+    def generate_with_pyfoma(self, analysis: str) -> list[str]:
+        return self.generate_with_exact_index(analysis)
 
 
 def _normalize_tags(tags: str | list[str] | tuple[str, ...] | None) -> tuple[str, ...]:
@@ -370,6 +422,37 @@ def _extract_monodix_inline_text(node: ET.Element | None) -> str:
     return "".join(parts)
 
 
-def _quote_pyfoma_token(text: str) -> str:
+def _quote_exact_token(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace("'", "\\'")
     return f"'{escaped}'"
+
+
+def _run_exact_generate(index: MonodixExactIndex, surface: str) -> list[str]:
+    if index.backend == "pynini":
+        from pynini.lib import rewrite
+
+        return sorted(set(rewrite.rewrites(surface, index.exact_transducer)))
+    return list(index.exact_transducer.generate(surface))
+
+
+def _run_exact_analyze(index: MonodixExactIndex, analysis: str) -> list[str]:
+    if index.backend == "pynini":
+        from pynini.lib import rewrite
+
+        if index.inverse_transducer is None:
+            raise RuntimeError("The Pynini exact index is missing an inverse transducer")
+        return sorted(set(rewrite.rewrites(analysis, index.inverse_transducer)))
+    return list(index.exact_transducer.analyze(analysis))
+
+
+def _save_exact_object(exact_object: object, output_path: Path) -> None:
+    if hasattr(exact_object, "save"):
+        exact_object.save(str(output_path))
+        return
+    if hasattr(exact_object, "write"):
+        exact_object.write(str(output_path))
+        return
+    raise RuntimeError(f"Cannot save exact FST object to {output_path}")
+
+
+MonodixPyfomaIndex = MonodixExactIndex
