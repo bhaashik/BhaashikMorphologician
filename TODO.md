@@ -2,7 +2,7 @@
 
 ## Next Implementation Step
 
-- Wire the ML commands into the desktop UI or a small scripted workflow once the CLI surface is stable.
+- Wire the ML commands into the desktop UI once the CLI and scripted workflow are stable.
 
 ## Follow-Up Work
 

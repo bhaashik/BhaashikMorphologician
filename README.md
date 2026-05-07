@@ -154,6 +154,12 @@ Write a compact per-example ranking report with:
 bhaashik-morph report-morph-ranker reports/morph-ranking.jsonl reports/morph-report.jsonl --config configs/morph-infer.template.toml
 ```
 
+For an end-to-end scripted run, use:
+
+```bash
+uv run python scripts/ml_ranker_workflow.py --aligned-input reports/morph-aligned.jsonl --output-dir reports/morph-ranker-workflow
+```
+
 Ranking and disambiguation commands:
 
 ```bash

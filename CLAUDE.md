@@ -126,6 +126,12 @@ For a compact gold-vs-predicted per-example report, use:
 bhaashik-morph report-morph-ranker reports/morph-ranking.jsonl reports/morph-report.jsonl --config configs/morph-infer.template.toml
 ```
 
+A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
+
+```bash
+uv run python scripts/ml_ranker_workflow.py --aligned-input reports/morph-aligned.jsonl --output-dir reports/morph-ranker-workflow
+```
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 

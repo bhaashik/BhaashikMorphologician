@@ -10,13 +10,17 @@ from typer.testing import CliRunner
 from bhaashik.morph.cli.main import app
 from bhaashik.morph.ml import (
     IndicBERTCandidateRanker,
+    DataConfig,
+    InferenceConfig,
     ModelConfig,
     MorphProjectConfig,
     RankingInputDataset,
     RankingInputExample,
     RankingInputReader,
+    TrainingConfig,
 )
 from bhaashik.morph.ml.trainer import GroupedCandidateTrainer, TrainingMetrics
+from bhaashik.morph.workflows import ml_ranker_workflow as workflow
 
 
 runner = CliRunner()
@@ -641,6 +645,126 @@ def test_report_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
     assert rows[0]["predicted_index"] == 1
     assert rows[0]["is_correct"] is True
     assert rows[0]["score_margin"] == 0.0
+
+
+def test_ml_ranker_workflow_end_to_end_with_fakes(tmp_path: Path, monkeypatch) -> None:
+    aligned_path = tmp_path / "aligned.jsonl"
+    aligned_path.write_text(
+        json.dumps(
+            {
+                "example_id": "ex-1",
+                "sentence_tokens": ["houses"],
+                "start_index": 0,
+                "end_index": 1,
+                "surface_form": "houses",
+                "is_multi_word": False,
+                "token_indices": [0],
+                "token_candidate_counts": [2],
+                "hint_sources": [],
+                "hint_features": [],
+                "gold": {
+                    "schema": "ud",
+                    "source_name": "",
+                    "features": {"UPOS": "NOUN"},
+                    "lemma": "",
+                    "surface_form": "houses",
+                    "weight": 1.0,
+                },
+                "alignment": {
+                    "status": "exact-match",
+                    "matched_candidate_indices": [1],
+                    "matched_candidate_paths": [[1]],
+                    "notes": [],
+                },
+                "token_groups": [
+                    {
+                        "target_index": 0,
+                        "candidate_count": 2,
+                        "candidates": [
+                            {
+                                "language": "eng",
+                                "script": "Latn",
+                                "surface": "houses",
+                                "lemma": "house",
+                                "tags": ["n", "sg"],
+                                "paradigm": "noun",
+                                "section": "main",
+                                "source": "monodix-analysis",
+                            },
+                            {
+                                "language": "eng",
+                                "script": "Latn",
+                                "surface": "houses",
+                                "lemma": "house",
+                                "tags": ["n", "pl"],
+                                "paradigm": "noun",
+                                "section": "main",
+                                "source": "monodix-analysis",
+                            },
+                        ],
+                    }
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    project_config = MorphProjectConfig(
+        data=DataConfig(language="hin", script="Deva"),
+        model=ModelConfig(model_name="fake-model"),
+        training=TrainingConfig(batch_size=1),
+        inference=InferenceConfig(batch_size=1),
+    )
+    monkeypatch.setattr(workflow.MorphProjectConfig, "from_toml", lambda path: project_config)
+
+    class FakeRanker:
+        def __init__(self, config: ModelConfig) -> None:
+            self.config = config
+
+        def score_text_pairs(self, text_pairs):
+            return [0.1 + index for index, _ in enumerate(text_pairs)]
+
+        def save_checkpoint(self, checkpoint_path: Path) -> None:
+            checkpoint_path.mkdir(parents=True, exist_ok=True)
+            (checkpoint_path / "metadata.json").write_text("{}", encoding="utf-8")
+
+        @classmethod
+        def load_checkpoint(cls, checkpoint_path: Path) -> "FakeRanker":
+            return cls(ModelConfig(model_name="fake-model"))
+
+    class FakeTrainer:
+        def __init__(self, ranker, config) -> None:
+            self.ranker = ranker
+            self.config = config
+
+        def train(self, dataset):
+            return TrainingMetrics(loss=0.0, accuracy=1.0, example_count=len(dataset))
+
+        def evaluate(self, dataset):
+            return TrainingMetrics(loss=0.25, accuracy=1.0, example_count=len(dataset))
+
+    monkeypatch.setattr(workflow, "IndicBERTCandidateRanker", FakeRanker)
+    monkeypatch.setattr(workflow, "GroupedCandidateTrainer", FakeTrainer)
+
+    output_dir = tmp_path / "workflow"
+    result = workflow.run_workflow(
+        workflow.MorphRankerWorkflowPaths(
+            aligned_input=aligned_path,
+            output_dir=output_dir,
+            train_config=tmp_path / "train.toml",
+            infer_config=tmp_path / "infer.toml",
+        )
+    )
+
+    assert (output_dir / "training-instances.jsonl").exists()
+    assert (output_dir / "ranking-input.jsonl").exists()
+    assert (output_dir / "ranker-report.jsonl").exists()
+    assert result["instance_count"] == 1
+    report_rows = [json.loads(line) for line in (output_dir / "ranker-report.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert report_rows[0]["example_id"] == "ex-1"
+    assert report_rows[0]["predicted_index"] == 1
+    assert report_rows[0]["is_correct"] is True
 
 
 def test_indicbert_candidate_ranker_checkpoint_roundtrip_with_fakes(tmp_path: Path, monkeypatch) -> None:
