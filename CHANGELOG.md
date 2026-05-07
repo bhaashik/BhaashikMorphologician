@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Added `build-training-instances`, `summarize-training-instances`, `build-ranking-input-from-aligned`, `report-morph-ranker`, and `batch-report-morph-ranker` CLI commands.
-- Added a direct aligned-to-ranking workflow, a compact per-example ranker report, a batch ranking summary, and a scripted ML workflow.
+- Added `build-training-instances`, `summarize-training-instances`, `build-ranking-input-from-aligned`, `report-morph-ranker`, `batch-report-morph-ranker`, and `export-morph-ranker-csv` CLI commands.
+- Added a direct aligned-to-ranking workflow, a compact per-example ranker report, a batch ranking summary, a CSV export path, and a scripted ML workflow.
 
 ## v1.1.3
 

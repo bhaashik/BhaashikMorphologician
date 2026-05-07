@@ -132,6 +132,12 @@ To summarize the file-level ranking outcome, use:
 bhaashik-morph batch-report-morph-ranker reports/morph-ranking.jsonl --config configs/morph-infer.template.toml --report-output reports/morph-batch-report.json
 ```
 
+For spreadsheet review, export the same rows to CSV with:
+
+```bash
+bhaashik-morph export-morph-ranker-csv reports/morph-ranking.jsonl reports/morph-report.csv --config configs/morph-infer.template.toml
+```
+
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 
 ```bash

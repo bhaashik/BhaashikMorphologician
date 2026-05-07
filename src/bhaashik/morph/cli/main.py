@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
+import csv
 import json
 import tomllib
 
@@ -289,6 +290,45 @@ def cmd_report_morph_ranker(
         encoding="utf-8",
     )
     rprint(f"[bold green]Wrote report:[/bold green] {output.resolve()}")
+
+
+@app.command("export-morph-ranker-csv")
+def cmd_export_morph_ranker_csv(
+    input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
+    output: Path = typer.Argument(..., help="Output CSV file"),
+    config: Optional[Path] = typer.Option(
+        None,
+        "--config",
+        help="Optional TOML config file matching configs/morph-infer.template.toml",
+    ),
+    checkpoint: Optional[Path] = typer.Option(
+        None,
+        "--checkpoint",
+        help="Optional checkpoint directory. Defaults to the checkpoint in the config file.",
+    ),
+    include_scores: bool = typer.Option(
+        False,
+        "--include-scores",
+        help="Include the raw candidate list and score list in JSON-encoded CSV columns",
+    ),
+) -> None:
+    """Export per-example ranker outcomes to CSV for spreadsheet review."""
+    project_config = load_morph_project_config(config)
+    checkpoint_path = checkpoint or project_config.inference.checkpoint_path
+    if checkpoint_path is None:
+        raise typer.BadParameter("A checkpoint path must be provided through --checkpoint or the config file")
+
+    ranker = IndicBERTCandidateRanker.load_checkpoint(checkpoint_path)
+    dataset = RankingInputReader().read(input)
+    rows = _rank_ranking_dataset(
+        ranker,
+        dataset,
+        batch_size=project_config.inference.batch_size,
+        include_scores=include_scores,
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    _write_ranker_csv(output, rows, include_scores=include_scores)
+    rprint(f"[bold green]Wrote CSV:[/bold green] {output.resolve()}")
 
 
 @app.command("batch-report-morph-ranker")
@@ -1325,6 +1365,32 @@ def _aggregate_ranker_batch(rows: list[dict[str, object]]) -> dict[str, object]:
         "mean_absolute_margin": sum(abs(value) for value in margins) / example_count,
         "mean_candidate_count": sum(candidate_counts) / example_count,
     }
+
+
+def _write_ranker_csv(output: Path, rows: list[dict[str, object]], *, include_scores: bool) -> None:
+    fieldnames = [
+        "example_id",
+        "input_type",
+        "gold_index",
+        "predicted_index",
+        "is_correct",
+        "score_margin",
+        "score_count",
+        "gold_candidate_text",
+        "predicted_candidate_text",
+    ]
+    if include_scores:
+        fieldnames.extend(["candidate_texts", "scores"])
+
+    with output.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in rows:
+            csv_row = {key: row.get(key, "") for key in fieldnames}
+            if include_scores:
+                csv_row["candidate_texts"] = json.dumps(row.get("candidate_texts", []), ensure_ascii=False)
+                csv_row["scores"] = json.dumps(row.get("scores", []), ensure_ascii=False)
+            writer.writerow(csv_row)
 
 
 def _rank_ranking_dataset(

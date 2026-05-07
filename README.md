@@ -160,6 +160,12 @@ Aggregate the file-level ranking outcome with:
 bhaashik-morph batch-report-morph-ranker reports/morph-ranking.jsonl --config configs/morph-infer.template.toml --report-output reports/morph-batch-report.json
 ```
 
+Export the same results as CSV for spreadsheet review with:
+
+```bash
+bhaashik-morph export-morph-ranker-csv reports/morph-ranking.jsonl reports/morph-report.csv --config configs/morph-infer.template.toml
+```
+
 For an end-to-end scripted run, use:
 
 ```bash

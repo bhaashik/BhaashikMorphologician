@@ -728,6 +728,68 @@ def test_batch_report_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None
     assert report["mean_candidate_count"] == 2.0
 
 
+def test_export_ranker_csv_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
+    ranking_path = tmp_path / "ranking.jsonl"
+    ranking_path.write_text(
+        json.dumps(
+            {
+                "example_id": "ex-1",
+                "input_type": "single-token",
+                "sentence_text": "<t> houses </t>",
+                "candidate_texts": ["cand-a", "cand-b"],
+                "model_input_texts": ["text-a", "text-b"],
+                "gold_index": 1,
+                "weight": 1.0,
+                "gold_features": {"UPOS": "NOUN"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "morph-infer.toml"
+    config_path.write_text(
+        "\n".join(
+            [
+                'language = "hin"',
+                'script = "Deva"',
+                f'checkpoint_path = "{tmp_path / "checkpoint"}"',
+                "batch_size = 1",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        IndicBERTCandidateRanker,
+        "load_checkpoint",
+        classmethod(
+            lambda cls, checkpoint_path: IndicBERTCandidateRanker(
+                config=ModelConfig(model_name="fake-model"),
+                scoring_backend=lambda pairs: [0.1, 0.9],
+            )
+        ),
+    )
+
+    csv_output = tmp_path / "report.csv"
+    result = runner.invoke(
+        app,
+        [
+            "export-morph-ranker-csv",
+            str(ranking_path),
+            str(csv_output),
+            "--config",
+            str(config_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    csv_text = csv_output.read_text(encoding="utf-8").splitlines()
+    assert csv_text[0].startswith("example_id,input_type,gold_index,predicted_index")
+    assert "ex-1" in csv_text[1]
+    assert "cand-b" in csv_text[1]
+
+
 def test_ml_ranker_workflow_end_to_end_with_fakes(tmp_path: Path, monkeypatch) -> None:
     aligned_path = tmp_path / "aligned.jsonl"
     aligned_path.write_text(
