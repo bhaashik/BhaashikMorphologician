@@ -2,11 +2,11 @@
 
 ## Next Implementation Step
 
-- Add a CLI command that emits a compact ranked-candidate report for each example, so the user can inspect top-1 vs gold without opening JSONL by hand.
+- Wire the ML commands into the desktop UI or a small scripted workflow once the CLI surface is stable.
 
 ## Follow-Up Work
 
-- Wire the ML commands into the desktop UI or a small scripted workflow once the CLI surface is stable.
+- Add a small batch-report option that aggregates per-file ranking outcomes and prints accuracy/mean margin.
 
 ## Deferred
 

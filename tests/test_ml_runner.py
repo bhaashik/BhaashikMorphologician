@@ -579,6 +579,70 @@ def test_evaluate_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
     assert report["example_count"] == 1
 
 
+def test_report_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
+    ranking_path = tmp_path / "ranking.jsonl"
+    ranking_path.write_text(
+        json.dumps(
+            {
+                "example_id": "ex-1",
+                "input_type": "single-token",
+                "sentence_text": "<t> houses </t>",
+                "candidate_texts": ["cand-a", "cand-b"],
+                "model_input_texts": ["text-a", "text-b"],
+                "gold_index": 1,
+                "weight": 1.0,
+                "gold_features": {"UPOS": "NOUN"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "morph-infer.toml"
+    config_path.write_text(
+        "\n".join(
+            [
+                'language = "hin"',
+                'script = "Deva"',
+                f'checkpoint_path = "{tmp_path / "checkpoint"}"',
+                "batch_size = 1",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        IndicBERTCandidateRanker,
+        "load_checkpoint",
+        classmethod(
+            lambda cls, checkpoint_path: IndicBERTCandidateRanker(
+                config=ModelConfig(model_name="fake-model"),
+                scoring_backend=lambda pairs: [0.1, 0.9],
+            )
+        ),
+    )
+
+    report_output = tmp_path / "report.jsonl"
+    result = runner.invoke(
+        app,
+        [
+            "report-morph-ranker",
+            str(ranking_path),
+            str(report_output),
+            "--config",
+            str(config_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    rows = [json.loads(line) for line in report_output.read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["example_id"] == "ex-1"
+    assert rows[0]["gold_index"] == 1
+    assert rows[0]["predicted_index"] == 1
+    assert rows[0]["is_correct"] is True
+    assert rows[0]["score_margin"] == 0.0
+
+
 def test_indicbert_candidate_ranker_checkpoint_roundtrip_with_fakes(tmp_path: Path, monkeypatch) -> None:
     class FakeTokenizer:
         def __init__(self) -> None:

@@ -249,6 +249,48 @@ def cmd_predict_morph_ranker(
     rprint(f"[bold green]Wrote predictions:[/bold green] {output.resolve()}")
 
 
+@app.command("report-morph-ranker")
+def cmd_report_morph_ranker(
+    input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
+    output: Path = typer.Argument(..., help="Output JSONL report file"),
+    config: Optional[Path] = typer.Option(
+        None,
+        "--config",
+        help="Optional TOML config file matching configs/morph-infer.template.toml",
+    ),
+    checkpoint: Optional[Path] = typer.Option(
+        None,
+        "--checkpoint",
+        help="Optional checkpoint directory. Defaults to the checkpoint in the config file.",
+    ),
+    include_scores: bool = typer.Option(
+        False,
+        "--include-scores",
+        help="Include the full candidate score list in each report row",
+    ),
+) -> None:
+    """Write a compact per-example report with gold and predicted candidate details."""
+    project_config = load_morph_project_config(config)
+    checkpoint_path = checkpoint or project_config.inference.checkpoint_path
+    if checkpoint_path is None:
+        raise typer.BadParameter("A checkpoint path must be provided through --checkpoint or the config file")
+
+    ranker = IndicBERTCandidateRanker.load_checkpoint(checkpoint_path)
+    dataset = RankingInputReader().read(input)
+    rows = _rank_ranking_dataset(
+        ranker,
+        dataset,
+        batch_size=project_config.inference.batch_size,
+        include_scores=include_scores,
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + ("\n" if rows else ""),
+        encoding="utf-8",
+    )
+    rprint(f"[bold green]Wrote report:[/bold green] {output.resolve()}")
+
+
 @app.command("evaluate-morph-ranker")
 def cmd_evaluate_morph_ranker(
     input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
@@ -1174,32 +1216,23 @@ def _predict_ranking_dataset(
     *,
     batch_size: int,
     return_all_scores: bool,
-) -> list[dict[str, object]]:
-    examples = dataset.as_list()
-    if batch_size <= 0:
-        raise ValueError("batch_size must be positive")
-    predictions: list[dict[str, object]] = []
-    for batch_examples in _batch_examples(examples, batch_size):
-        batch = RankingInputCollator().collate(batch_examples)
-        flat_scores = ranker.score_text_pairs(_to_text_pairs(batch))
-        grouped_scores = _group_flat_scores(flat_scores, batch.candidate_counts)
-        best_indices = _predict_grouped_indices(grouped_scores)
-        score_slices = batch.score_slices()
-        for index, example_id in enumerate(batch.example_ids):
-            scores = grouped_scores[index]
-            best_index = best_indices[index]
-            start, end = score_slices[index]
-            row: dict[str, object] = {
-                "example_id": example_id,
-                "input_type": batch.input_types[index],
-                "predicted_index": best_index,
-                "predicted_candidate_text": batch.candidate_texts[start + best_index],
-            }
-            if return_all_scores:
-                row["scores"] = scores
-                row["candidate_texts"] = list(batch.candidate_texts[start:end])
-            predictions.append(row)
-    return predictions
+    ) -> list[dict[str, object]]:
+    rows = _rank_ranking_dataset(
+        ranker,
+        dataset,
+        batch_size=batch_size,
+        include_scores=return_all_scores,
+    )
+    return [
+        {
+            "example_id": row["example_id"],
+            "input_type": row["input_type"],
+            "predicted_index": row["predicted_index"],
+            "predicted_candidate_text": row["predicted_candidate_text"],
+            **({"scores": row["scores"], "candidate_texts": row["candidate_texts"]} if return_all_scores else {}),
+        }
+        for row in rows
+    ]
 
 
 def _training_instance_summary(instances) -> dict[str, object]:
@@ -1225,6 +1258,48 @@ def _training_instance_summary(instances) -> dict[str, object]:
         "candidate_count": _stats(candidate_counts),
         "multi_word_candidate_path_count": _stats(multi_word_candidate_path_counts),
     }
+
+
+def _rank_ranking_dataset(
+    ranker: IndicBERTCandidateRanker,
+    dataset,
+    *,
+    batch_size: int,
+    include_scores: bool,
+) -> list[dict[str, object]]:
+    examples = dataset.as_list()
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    report_rows: list[dict[str, object]] = []
+    for batch_examples in _batch_examples(examples, batch_size):
+        batch = RankingInputCollator().collate(batch_examples)
+        flat_scores = ranker.score_text_pairs(_to_text_pairs(batch))
+        grouped_scores = _group_flat_scores(flat_scores, batch.candidate_counts)
+        best_indices = _predict_grouped_indices(grouped_scores)
+        score_slices = batch.score_slices()
+        for index, example_id in enumerate(batch.example_ids):
+            scores = grouped_scores[index]
+            best_index = best_indices[index]
+            start, end = score_slices[index]
+            gold_index = batch.gold_indices[index]
+            gold_score = scores[gold_index]
+            predicted_score = scores[best_index]
+            row: dict[str, object] = {
+                "example_id": example_id,
+                "input_type": batch.input_types[index],
+                "gold_index": gold_index,
+                "predicted_index": best_index,
+                "gold_candidate_text": batch.candidate_texts[start + gold_index],
+                "predicted_candidate_text": batch.candidate_texts[start + best_index],
+                "is_correct": best_index == gold_index,
+                "score_margin": predicted_score - gold_score,
+                "score_count": len(scores),
+            }
+            if include_scores:
+                row["scores"] = scores
+                row["candidate_texts"] = list(batch.candidate_texts[start:end])
+            report_rows.append(row)
+    return report_rows
 
 
 def _batch_examples(examples: list, batch_size: int) -> list[list]:

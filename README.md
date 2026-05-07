@@ -148,6 +148,12 @@ Inspect the derived training-instance mix with:
 bhaashik-morph summarize-training-instances reports/morph-aligned.jsonl --report-output reports/morph-train-summary.json
 ```
 
+Write a compact per-example ranking report with:
+
+```bash
+bhaashik-morph report-morph-ranker reports/morph-ranking.jsonl reports/morph-report.jsonl --config configs/morph-infer.template.toml
+```
+
 Ranking and disambiguation commands:
 
 ```bash

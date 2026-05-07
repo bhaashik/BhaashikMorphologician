@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Added `build-training-instances`, `summarize-training-instances`, and `build-ranking-input-from-aligned` CLI commands.
-- Added a direct aligned-to-ranking workflow to remove the intermediate training-instance step when it is not needed.
+- Added `build-training-instances`, `summarize-training-instances`, `build-ranking-input-from-aligned`, and `report-morph-ranker` CLI commands.
+- Added a direct aligned-to-ranking workflow and a compact per-example ranker report.
 
 ## v1.1.3
 
