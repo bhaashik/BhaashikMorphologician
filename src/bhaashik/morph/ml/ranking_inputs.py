@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
+from typing import Any
 
 from bhaashik.morph.ml.serializer import CandidateSerializer
 from bhaashik.morph.ml.training_instances import (
@@ -64,6 +65,18 @@ class RankingInputDataset:
             + ("\n" if self._examples else ""),
             encoding="utf-8",
         )
+
+
+class RankingInputReader:
+    def read(self, input_path: Path) -> RankingInputDataset:
+        examples: list[RankingInputExample] = []
+        for line_number, raw_line in enumerate(input_path.read_text(encoding="utf-8").splitlines(), start=1):
+            line = raw_line.strip()
+            if not line:
+                continue
+            payload = json.loads(line)
+            examples.append(_parse_example(payload, line_number=line_number))
+        return RankingInputDataset(examples)
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,3 +214,22 @@ class RankingInputBuilder:
             weight=instance.weight,
             gold_features=dict(instance.gold_features),
         )
+
+
+def _parse_example(payload: Any, *, line_number: int) -> RankingInputExample:
+    try:
+        return RankingInputExample(
+            example_id=str(payload["example_id"]),
+            input_type=str(payload["input_type"]),
+            sentence_text=str(payload["sentence_text"]),
+            candidate_texts=tuple(str(text) for text in payload["candidate_texts"]),
+            model_input_texts=tuple(str(text) for text in payload["model_input_texts"]),
+            gold_index=int(payload["gold_index"]),
+            weight=float(payload.get("weight", 1.0)),
+            gold_features={
+                str(key): str(value)
+                for key, value in dict(payload.get("gold_features") or {}).items()
+            },
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"Line {line_number}: invalid ranking input example payload") from exc

@@ -35,6 +35,7 @@ from bhaashik.morph.ml.ranking_inputs import (
     RankingInputCollator,
     RankingInputDataset,
     RankingInputExample,
+    RankingInputReader,
 )
 from bhaashik.morph.ml.runtime_bridge import MonodixCandidateBuilder
 from bhaashik.morph.ml.serializer import CandidateSerializer, SerializedCandidateExample
@@ -97,6 +98,7 @@ __all__ = [
     "RankingInputCollator",
     "RankingInputDataset",
     "RankingInputExample",
+    "RankingInputReader",
     "MultiWordTrainingInstance",
     "SerializedCandidateExample",
     "SingleTokenTrainingInstance",

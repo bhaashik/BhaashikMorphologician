@@ -130,6 +130,14 @@ bhaashik-morph build-local-morph-dataset sentences.jsonl reports/local-morph.jso
 If input rows include `gold_local_groups`, the same command can also write alignment and
 exact-match training data with `--alignment-output` and `--aligned-output`.
 
+Ranking and disambiguation commands:
+
+```bash
+bhaashik-morph build-ranking-input reports/morph-train-instances.jsonl reports/morph-ranking.jsonl
+bhaashik-morph train-morph-ranker reports/morph-ranking.jsonl --config configs/morph-train.template.toml
+bhaashik-morph predict-morph-ranker reports/morph-ranking.jsonl reports/morph-predictions.jsonl --config configs/morph-infer.template.toml
+```
+
 Configuration templates for the ranking pipeline live in:
 
 - [morph-train.template.toml](configs/morph-train.template.toml)

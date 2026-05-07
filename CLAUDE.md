@@ -102,6 +102,9 @@ Each language's paradigm/lexicon files are under `morphological-paradigms-and-le
 Build configs use TOML (see `configs/apertium-build.template.toml`). Key fields:
 `language`, `paradigm_dir`, `lexicon_file`, `feature_source`, `output`, `pardef_strategy`, `vibhakti_mode`, `category_template_naming`, `include_alphabet`.
 
+The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
+`build-ranking-input`, `train-morph-ranker`, and `predict-morph-ranker`.
+
 ## Optional Extras
 
 | Extra | Purpose |

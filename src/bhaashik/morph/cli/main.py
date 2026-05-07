@@ -24,7 +24,13 @@ from bhaashik.morph.ml import (
     JsonlSentenceReader,
     LocalMorphCorpusBuilder,
     LocalMorphGoldAligner,
+    MorphProjectConfig,
+    RankingInputBuilder,
+    RankingInputCollator,
+    RankingInputReader,
     collect_gold_records,
+    GroupedCandidateTrainer,
+    IndicBERTCandidateRanker,
 )
 from bhaashik.morph.notation import (
     convert_custom_record_to_hindi_monodix,
@@ -107,6 +113,98 @@ def cmd_build_local_morph_dataset(
         monodix,
         drop_missing_candidates,
     )
+
+
+# ---------------------------------------------------------------------------
+# ML runner
+# ---------------------------------------------------------------------------
+
+
+@app.command("build-ranking-input")
+def cmd_build_ranking_input(
+    input: Path = typer.Argument(..., help="Training-instance JSONL file"),
+    output: Path = typer.Argument(..., help="Output ranking-input JSONL file"),
+) -> None:
+    """Convert training instances into grouped ranking input examples."""
+    ranking_dataset = RankingInputBuilder().build_from_jsonl(input)
+    ranking_dataset.write_jsonl(output)
+    rprint(f"[bold green]Wrote ranking input:[/bold green] {output.resolve()}")
+
+
+@app.command("train-morph-ranker")
+def cmd_train_morph_ranker(
+    input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
+    checkpoint_output: Path = typer.Option(
+        Path("build/morph-ranker/checkpoint"),
+        "--checkpoint-output",
+        help="Directory where the trained checkpoint should be written",
+    ),
+    config: Optional[Path] = typer.Option(
+        None,
+        "--config",
+        help="Optional TOML config file matching configs/morph-train.template.toml",
+    ),
+    report_output: Optional[Path] = typer.Option(
+        None,
+        "--report-output",
+        help="Optional JSON report path for the final training metrics",
+    ),
+) -> None:
+    """Train the ranking model and save a checkpoint directory."""
+    project_config = load_morph_project_config(config)
+    ranker = IndicBERTCandidateRanker(project_config.model)
+    trainer = GroupedCandidateTrainer(ranker=ranker, config=project_config.training)
+    dataset = RankingInputReader().read(input)
+    metrics = trainer.train(dataset)
+    ranker.save_checkpoint(checkpoint_output)
+
+    report = {
+        "loss": metrics.loss,
+        "accuracy": metrics.accuracy,
+        "example_count": metrics.example_count,
+        "checkpoint_output": str(checkpoint_output),
+    }
+    if report_output:
+        report_output.parent.mkdir(parents=True, exist_ok=True)
+        report_output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    rprint(json.dumps(report, indent=2, ensure_ascii=False))
+
+
+@app.command("predict-morph-ranker")
+def cmd_predict_morph_ranker(
+    input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
+    output: Path = typer.Argument(..., help="Output JSONL prediction file"),
+    config: Optional[Path] = typer.Option(
+        None,
+        "--config",
+        help="Optional TOML config file matching configs/morph-infer.template.toml",
+    ),
+    checkpoint: Optional[Path] = typer.Option(
+        None,
+        "--checkpoint",
+        help="Optional checkpoint directory. Defaults to the checkpoint in the config file.",
+    ),
+) -> None:
+    """Run inference over grouped ranking inputs and write the predicted indices."""
+    project_config = load_morph_project_config(config)
+    checkpoint_path = checkpoint or project_config.inference.checkpoint_path
+    if checkpoint_path is None:
+        raise typer.BadParameter("A checkpoint path must be provided through --checkpoint or the config file")
+
+    ranker = IndicBERTCandidateRanker.load_checkpoint(checkpoint_path)
+    dataset = RankingInputReader().read(input)
+    predictions = _predict_ranking_dataset(
+        ranker,
+        dataset,
+        batch_size=project_config.inference.batch_size,
+        return_all_scores=project_config.inference.return_all_scores,
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        "\n".join(json.dumps(row, ensure_ascii=False) for row in predictions) + ("\n" if predictions else ""),
+        encoding="utf-8",
+    )
+    rprint(f"[bold green]Wrote predictions:[/bold green] {output.resolve()}")
 
 
 # ---------------------------------------------------------------------------
@@ -962,6 +1060,15 @@ def load_config(path: Path) -> dict:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
+def load_morph_project_config(path: Path | None) -> MorphProjectConfig:
+    if path is None:
+        return MorphProjectConfig.from_mapping(
+            {"language": "hin", "script": "Deva"},
+            base_dir=Path("."),
+        )
+    return MorphProjectConfig.from_toml(path)
+
+
 def resolve_setting(cli_value, config: dict, key: str, default):
     if cli_value is not None:
         return cli_value
@@ -976,6 +1083,80 @@ def normalize_path_list(value) -> list[str]:
     if isinstance(value, list):
         return [str(item) for item in value if str(item)]
     return [str(value)]
+
+
+def _predict_ranking_dataset(
+    ranker: IndicBERTCandidateRanker,
+    dataset,
+    *,
+    batch_size: int,
+    return_all_scores: bool,
+) -> list[dict[str, object]]:
+    examples = dataset.as_list()
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    predictions: list[dict[str, object]] = []
+    for batch_examples in _batch_examples(examples, batch_size):
+        batch = RankingInputCollator().collate(batch_examples)
+        flat_scores = ranker.score_text_pairs(_to_text_pairs(batch))
+        grouped_scores = _group_flat_scores(flat_scores, batch.candidate_counts)
+        best_indices = _predict_grouped_indices(grouped_scores)
+        score_slices = batch.score_slices()
+        for index, example_id in enumerate(batch.example_ids):
+            scores = grouped_scores[index]
+            best_index = best_indices[index]
+            start, end = score_slices[index]
+            row: dict[str, object] = {
+                "example_id": example_id,
+                "input_type": batch.input_types[index],
+                "predicted_index": best_index,
+                "predicted_candidate_text": batch.candidate_texts[start + best_index],
+            }
+            if return_all_scores:
+                row["scores"] = scores
+                row["candidate_texts"] = list(batch.candidate_texts[start:end])
+            predictions.append(row)
+    return predictions
+
+
+def _batch_examples(examples: list, batch_size: int) -> list[list]:
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    return [examples[index : index + batch_size] for index in range(0, len(examples), batch_size)]
+
+
+def _to_text_pairs(batch) -> list[tuple[str, str]]:
+    pairs: list[tuple[str, str]] = []
+    sentence_index = 0
+    candidate_offset = 0
+    for count in batch.candidate_counts:
+        sentence_text = batch.sentence_texts[sentence_index]
+        for _ in range(count):
+            pairs.append((sentence_text, batch.candidate_texts[candidate_offset]))
+            candidate_offset += 1
+        sentence_index += 1
+    return pairs
+
+
+def _predict_grouped_indices(grouped_scores: list[list[float]]) -> list[int]:
+    predictions: list[int] = []
+    for scores in grouped_scores:
+        if not scores:
+            raise ValueError("grouped_scores must not contain empty candidate groups")
+        predictions.append(max(range(len(scores)), key=lambda index: scores[index]))
+    return predictions
+
+
+def _group_flat_scores(flat_scores: list[float], candidate_counts: tuple[int, ...]) -> list[list[float]]:
+    expected = sum(candidate_counts)
+    if len(flat_scores) != expected:
+        raise ValueError("flat_scores length does not match the total number of candidates")
+    grouped_scores: list[list[float]] = []
+    offset = 0
+    for count in candidate_counts:
+        grouped_scores.append(list(flat_scores[offset : offset + count]))
+        offset += count
+    return grouped_scores
 
 
 def _stable_unique_bundles(bundles: list[list[str]]) -> list[list[str]]:
