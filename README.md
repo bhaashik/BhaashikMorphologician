@@ -154,6 +154,12 @@ Write a compact per-example ranking report with:
 bhaashik-morph report-morph-ranker reports/morph-ranking.jsonl reports/morph-report.jsonl --config configs/morph-infer.template.toml
 ```
 
+Aggregate the file-level ranking outcome with:
+
+```bash
+bhaashik-morph batch-report-morph-ranker reports/morph-ranking.jsonl --config configs/morph-infer.template.toml --report-output reports/morph-batch-report.json
+```
+
 For an end-to-end scripted run, use:
 
 ```bash

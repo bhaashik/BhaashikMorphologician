@@ -2,11 +2,11 @@
 
 ## Next Implementation Step
 
-- Wire the ML commands into the desktop UI once the CLI and scripted workflow are stable.
+- Wire the ML commands into the desktop UI once you’re ready to revisit the GUI path.
 
 ## Follow-Up Work
 
-- Add a small batch-report option that aggregates per-file ranking outcomes and prints accuracy/mean margin.
+- Add a small file-level export option that keeps candidate scores and margins in a compact CSV for spreadsheet review.
 
 ## Deferred
 

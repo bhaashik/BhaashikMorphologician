@@ -126,6 +126,12 @@ For a compact gold-vs-predicted per-example report, use:
 bhaashik-morph report-morph-ranker reports/morph-ranking.jsonl reports/morph-report.jsonl --config configs/morph-infer.template.toml
 ```
 
+To summarize the file-level ranking outcome, use:
+
+```bash
+bhaashik-morph batch-report-morph-ranker reports/morph-ranking.jsonl --config configs/morph-infer.template.toml --report-output reports/morph-batch-report.json
+```
+
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 
 ```bash

@@ -291,6 +291,46 @@ def cmd_report_morph_ranker(
     rprint(f"[bold green]Wrote report:[/bold green] {output.resolve()}")
 
 
+@app.command("batch-report-morph-ranker")
+def cmd_batch_report_morph_ranker(
+    input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
+    config: Optional[Path] = typer.Option(
+        None,
+        "--config",
+        help="Optional TOML config file matching configs/morph-infer.template.toml",
+    ),
+    checkpoint: Optional[Path] = typer.Option(
+        None,
+        "--checkpoint",
+        help="Optional checkpoint directory. Defaults to the checkpoint in the config file.",
+    ),
+    report_output: Optional[Path] = typer.Option(
+        None,
+        "--report-output",
+        help="Optional JSON report path for the batch summary",
+    ),
+) -> None:
+    """Aggregate ranker outcomes across a ranking-input file."""
+    project_config = load_morph_project_config(config)
+    checkpoint_path = checkpoint or project_config.inference.checkpoint_path
+    if checkpoint_path is None:
+        raise typer.BadParameter("A checkpoint path must be provided through --checkpoint or the config file")
+
+    ranker = IndicBERTCandidateRanker.load_checkpoint(checkpoint_path)
+    dataset = RankingInputReader().read(input)
+    rows = _rank_ranking_dataset(
+        ranker,
+        dataset,
+        batch_size=project_config.inference.batch_size,
+        include_scores=False,
+    )
+    report = _aggregate_ranker_batch(rows)
+    if report_output:
+        report_output.parent.mkdir(parents=True, exist_ok=True)
+        report_output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    rprint(json.dumps(report, indent=2, ensure_ascii=False))
+
+
 @app.command("evaluate-morph-ranker")
 def cmd_evaluate_morph_ranker(
     input: Path = typer.Argument(..., help="Ranking-input JSONL file"),
@@ -1257,6 +1297,33 @@ def _training_instance_summary(instances) -> dict[str, object]:
         "multi_word_instances": len(multi_word_instances),
         "candidate_count": _stats(candidate_counts),
         "multi_word_candidate_path_count": _stats(multi_word_candidate_path_counts),
+    }
+
+
+def _aggregate_ranker_batch(rows: list[dict[str, object]]) -> dict[str, object]:
+    if not rows:
+        return {
+            "example_count": 0,
+            "correct_count": 0,
+            "incorrect_count": 0,
+            "accuracy": 0.0,
+            "mean_margin": 0.0,
+            "mean_absolute_margin": 0.0,
+            "mean_candidate_count": 0.0,
+        }
+
+    example_count = len(rows)
+    correct_count = sum(1 for row in rows if bool(row.get("is_correct")))
+    margins = [float(row.get("score_margin", 0.0)) for row in rows]
+    candidate_counts = [int(row.get("score_count", 0)) for row in rows]
+    return {
+        "example_count": example_count,
+        "correct_count": correct_count,
+        "incorrect_count": example_count - correct_count,
+        "accuracy": correct_count / example_count,
+        "mean_margin": sum(margins) / example_count,
+        "mean_absolute_margin": sum(abs(value) for value in margins) / example_count,
+        "mean_candidate_count": sum(candidate_counts) / example_count,
     }
 
 

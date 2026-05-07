@@ -647,6 +647,87 @@ def test_report_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
     assert rows[0]["score_margin"] == 0.0
 
 
+def test_batch_report_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
+    ranking_path = tmp_path / "ranking.jsonl"
+    ranking_path.write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "example_id": "ex-1",
+                        "input_type": "single-token",
+                        "sentence_text": "<t> houses </t>",
+                        "candidate_texts": ["cand-a", "cand-b"],
+                        "model_input_texts": ["text-a", "text-b"],
+                        "gold_index": 1,
+                        "weight": 1.0,
+                        "gold_features": {"UPOS": "NOUN"},
+                    }
+                ),
+                json.dumps(
+                    {
+                        "example_id": "ex-2",
+                        "input_type": "single-token",
+                        "sentence_text": "<t> dogs </t>",
+                        "candidate_texts": ["cand-c", "cand-d"],
+                        "model_input_texts": ["text-c", "text-d"],
+                        "gold_index": 0,
+                        "weight": 1.0,
+                        "gold_features": {"UPOS": "NOUN"},
+                    }
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "morph-infer.toml"
+    config_path.write_text(
+        "\n".join(
+            [
+                'language = "hin"',
+                'script = "Deva"',
+                f'checkpoint_path = "{tmp_path / "checkpoint"}"',
+                "batch_size = 2",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        IndicBERTCandidateRanker,
+        "load_checkpoint",
+        classmethod(
+            lambda cls, checkpoint_path: IndicBERTCandidateRanker(
+                config=ModelConfig(model_name="fake-model"),
+                scoring_backend=lambda pairs: [0.1, 0.9, 0.8, 0.2],
+            )
+        ),
+    )
+
+    report_output = tmp_path / "batch-report.json"
+    result = runner.invoke(
+        app,
+        [
+            "batch-report-morph-ranker",
+            str(ranking_path),
+            "--config",
+            str(config_path),
+            "--report-output",
+            str(report_output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(report_output.read_text(encoding="utf-8"))
+    assert report["example_count"] == 2
+    assert report["correct_count"] == 2
+    assert report["accuracy"] == 1.0
+    assert report["mean_margin"] == 0.0
+    assert report["mean_candidate_count"] == 2.0
+
+
 def test_ml_ranker_workflow_end_to_end_with_fakes(tmp_path: Path, monkeypatch) -> None:
     aligned_path = tmp_path / "aligned.jsonl"
     aligned_path.write_text(
