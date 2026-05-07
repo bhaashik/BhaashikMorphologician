@@ -31,6 +31,7 @@ from bhaashik.morph.ml import (
     collect_gold_records,
     GroupedCandidateTrainer,
     IndicBERTCandidateRanker,
+    TrainingInstanceBuilder,
 )
 from bhaashik.morph.notation import (
     convert_custom_record_to_hindi_monodix,
@@ -129,6 +130,47 @@ def cmd_build_ranking_input(
     ranking_dataset = RankingInputBuilder().build_from_jsonl(input)
     ranking_dataset.write_jsonl(output)
     rprint(f"[bold green]Wrote ranking input:[/bold green] {output.resolve()}")
+
+
+@app.command("build-ranking-input-from-aligned")
+def cmd_build_ranking_input_from_aligned(
+    input: Path = typer.Argument(..., help="Aligned local-morph JSONL file"),
+    output: Path = typer.Argument(..., help="Output ranking-input JSONL file"),
+) -> None:
+    """Convert aligned local-morph examples directly into grouped ranking input examples."""
+    instances = TrainingInstanceBuilder().build_from_jsonl(input)
+    ranking_dataset = RankingInputBuilder().build_from_training_instances(instances)
+    ranking_dataset.write_jsonl(output)
+    rprint(f"[bold green]Wrote ranking input:[/bold green] {output.resolve()}")
+
+
+@app.command("build-training-instances")
+def cmd_build_training_instances(
+    input: Path = typer.Argument(..., help="Aligned local-morph JSONL file"),
+    output: Path = typer.Argument(..., help="Output training-instance JSONL file"),
+) -> None:
+    """Convert aligned local-morph examples into training instances."""
+    instances = TrainingInstanceBuilder().build_from_jsonl(input)
+    instances.write_jsonl(output)
+    rprint(f"[bold green]Wrote training instances:[/bold green] {output.resolve()}")
+
+
+@app.command("summarize-training-instances")
+def cmd_summarize_training_instances(
+    input: Path = typer.Argument(..., help="Aligned local-morph JSONL file"),
+    report_output: Optional[Path] = typer.Option(
+        None,
+        "--report-output",
+        help="Optional JSON report path for the summary statistics",
+    ),
+) -> None:
+    """Summarize the training instances derived from aligned examples."""
+    instances = TrainingInstanceBuilder().build_from_jsonl(input)
+    report = _training_instance_summary(instances)
+    if report_output:
+        report_output.parent.mkdir(parents=True, exist_ok=True)
+        report_output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    rprint(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 @app.command("train-morph-ranker")
@@ -1158,6 +1200,31 @@ def _predict_ranking_dataset(
                 row["candidate_texts"] = list(batch.candidate_texts[start:end])
             predictions.append(row)
     return predictions
+
+
+def _training_instance_summary(instances) -> dict[str, object]:
+    single_token_instances = list(instances.single_token_instances)
+    multi_word_instances = list(instances.multi_word_instances)
+    candidate_counts = [len(instance.candidates) for instance in single_token_instances]
+    candidate_counts.extend(len(instance.candidate_paths) for instance in multi_word_instances)
+    multi_word_candidate_path_counts = [len(instance.candidate_paths) for instance in multi_word_instances]
+
+    def _stats(values: list[int]) -> dict[str, float | int]:
+        if not values:
+            return {"min": 0, "max": 0, "mean": 0.0}
+        return {
+            "min": min(values),
+            "max": max(values),
+            "mean": sum(values) / len(values),
+        }
+
+    return {
+        "total_instances": instances.total_instances,
+        "single_token_instances": len(single_token_instances),
+        "multi_word_instances": len(multi_word_instances),
+        "candidate_count": _stats(candidate_counts),
+        "multi_word_candidate_path_count": _stats(multi_word_candidate_path_counts),
+    }
 
 
 def _batch_examples(examples: list, batch_size: int) -> list[list]:

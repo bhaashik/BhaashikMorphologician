@@ -112,6 +112,318 @@ def test_build_ranking_input_cli(tmp_path: Path) -> None:
     assert rows[0]["candidate_texts"]
 
 
+def test_build_training_instances_cli(tmp_path: Path) -> None:
+    aligned_path = tmp_path / "aligned.jsonl"
+    aligned_path.write_text(
+        json.dumps(
+            {
+                "example_id": "ex-1",
+                "sentence_tokens": ["houses"],
+                "start_index": 0,
+                "end_index": 1,
+                "surface_form": "houses",
+                "is_multi_word": False,
+                "token_indices": [0],
+                "token_candidate_counts": [2],
+                "hint_sources": [],
+                "hint_features": [],
+                "gold": {
+                    "schema": "ud",
+                    "source_name": "",
+                    "features": {"UPOS": "NOUN"},
+                    "lemma": "",
+                    "surface_form": "houses",
+                    "weight": 1.0,
+                },
+                "alignment": {
+                    "status": "exact-match",
+                    "matched_candidate_indices": [1],
+                    "matched_candidate_paths": [[1]],
+                    "notes": [],
+                },
+                "token_groups": [
+                    {
+                        "target_index": 0,
+                        "candidate_count": 2,
+                        "candidates": [
+                            {
+                                "language": "eng",
+                                "script": "Latn",
+                                "surface": "houses",
+                                "lemma": "house",
+                                "tags": ["n", "sg"],
+                                "paradigm": "noun",
+                                "section": "main",
+                                "source": "monodix-analysis",
+                            },
+                            {
+                                "language": "eng",
+                                "script": "Latn",
+                                "surface": "houses",
+                                "lemma": "house",
+                                "tags": ["n", "pl"],
+                                "paradigm": "noun",
+                                "section": "main",
+                                "source": "monodix-analysis",
+                            },
+                        ],
+                    }
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "training.jsonl"
+
+    result = runner.invoke(app, ["build-training-instances", str(aligned_path), str(output_path)])
+
+    assert result.exit_code == 0, result.output
+    rows = [json.loads(line) for line in output_path.read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["type"] == "single-token"
+    assert rows[0]["example_id"] == "ex-1"
+
+
+def test_build_ranking_input_from_aligned_cli(tmp_path: Path) -> None:
+    aligned_path = tmp_path / "aligned.jsonl"
+    aligned_path.write_text(
+        json.dumps(
+            {
+                "example_id": "ex-1",
+                "sentence_tokens": ["houses"],
+                "start_index": 0,
+                "end_index": 1,
+                "surface_form": "houses",
+                "is_multi_word": False,
+                "token_indices": [0],
+                "token_candidate_counts": [2],
+                "hint_sources": [],
+                "hint_features": [],
+                "gold": {
+                    "schema": "ud",
+                    "source_name": "",
+                    "features": {"UPOS": "NOUN"},
+                    "lemma": "",
+                    "surface_form": "houses",
+                    "weight": 1.0,
+                },
+                "alignment": {
+                    "status": "exact-match",
+                    "matched_candidate_indices": [1],
+                    "matched_candidate_paths": [[1]],
+                    "notes": [],
+                },
+                "token_groups": [
+                    {
+                        "target_index": 0,
+                        "candidate_count": 2,
+                        "candidates": [
+                            {
+                                "language": "eng",
+                                "script": "Latn",
+                                "surface": "houses",
+                                "lemma": "house",
+                                "tags": ["n", "sg"],
+                                "paradigm": "noun",
+                                "section": "main",
+                                "source": "monodix-analysis",
+                            },
+                            {
+                                "language": "eng",
+                                "script": "Latn",
+                                "surface": "houses",
+                                "lemma": "house",
+                                "tags": ["n", "pl"],
+                                "paradigm": "noun",
+                                "section": "main",
+                                "source": "monodix-analysis",
+                            },
+                        ],
+                    }
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "ranking.jsonl"
+
+    result = runner.invoke(
+        app,
+        ["build-ranking-input-from-aligned", str(aligned_path), str(output_path)],
+    )
+
+    assert result.exit_code == 0, result.output
+    rows = [json.loads(line) for line in output_path.read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["example_id"] == "ex-1"
+    assert rows[0]["input_type"] == "single-token"
+
+
+def test_summarize_training_instances_cli(tmp_path: Path) -> None:
+    aligned_path = tmp_path / "aligned.jsonl"
+    aligned_path.write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "example_id": "single-1",
+                        "sentence_tokens": ["houses"],
+                        "start_index": 0,
+                        "end_index": 1,
+                        "surface_form": "houses",
+                        "is_multi_word": False,
+                        "token_indices": [0],
+                        "token_candidate_counts": [2],
+                        "hint_sources": [],
+                        "hint_features": [],
+                        "gold": {
+                            "schema": "ud",
+                            "source_name": "",
+                            "features": {"UPOS": "NOUN"},
+                            "lemma": "",
+                            "surface_form": "houses",
+                            "weight": 1.0,
+                        },
+                        "alignment": {
+                            "status": "exact-match",
+                            "matched_candidate_indices": [1],
+                            "matched_candidate_paths": [[1]],
+                            "notes": [],
+                        },
+                        "token_groups": [
+                            {
+                                "target_index": 0,
+                                "candidate_count": 2,
+                                "candidates": [
+                                    {
+                                        "language": "eng",
+                                        "script": "Latn",
+                                        "surface": "houses",
+                                        "lemma": "house",
+                                        "tags": ["n", "sg"],
+                                        "paradigm": "noun",
+                                        "section": "main",
+                                        "source": "monodix-analysis",
+                                    },
+                                    {
+                                        "language": "eng",
+                                        "script": "Latn",
+                                        "surface": "houses",
+                                        "lemma": "house",
+                                        "tags": ["n", "pl"],
+                                        "paradigm": "noun",
+                                        "section": "main",
+                                        "source": "monodix-analysis",
+                                    },
+                                ],
+                            }
+                        ],
+                    }
+                ),
+                json.dumps(
+                    {
+                        "example_id": "multi-1",
+                        "sentence_tokens": ["देख", "रहा", "है"],
+                        "start_index": 0,
+                        "end_index": 3,
+                        "surface_form": "देख रहा है",
+                        "is_multi_word": True,
+                        "token_indices": [0, 1, 2],
+                        "token_candidate_counts": [1, 1, 1],
+                        "hint_sources": [],
+                        "hint_features": [],
+                        "gold": {
+                            "schema": "ud",
+                            "source_name": "",
+                            "features": {"UPOS": "VERB"},
+                            "lemma": "",
+                            "surface_form": "देख रहा है",
+                            "weight": 1.0,
+                        },
+                        "alignment": {
+                            "status": "exact-match",
+                            "matched_candidate_indices": [0, 0, 0],
+                            "matched_candidate_paths": [[0, 0, 0]],
+                            "notes": [],
+                        },
+                        "token_groups": [
+                            {
+                                "target_index": 0,
+                                "candidate_count": 1,
+                                "candidates": [
+                                    {
+                                        "language": "hin",
+                                        "script": "Deva",
+                                        "surface": "देख",
+                                        "lemma": "देख",
+                                        "tags": ["vblex", "prs"],
+                                        "paradigm": "verb",
+                                        "section": "main",
+                                        "source": "monodix-analysis",
+                                    }
+                                ],
+                            },
+                            {
+                                "target_index": 1,
+                                "candidate_count": 1,
+                                "candidates": [
+                                    {
+                                        "language": "hin",
+                                        "script": "Deva",
+                                        "surface": "रहा",
+                                        "lemma": "रह",
+                                        "tags": ["vaux", "pres"],
+                                        "paradigm": "aux",
+                                        "section": "main",
+                                        "source": "monodix-analysis",
+                                    }
+                                ],
+                            },
+                            {
+                                "target_index": 2,
+                                "candidate_count": 1,
+                                "candidates": [
+                                    {
+                                        "language": "hin",
+                                        "script": "Deva",
+                                        "surface": "है",
+                                        "lemma": "है",
+                                        "tags": ["vbser"],
+                                        "paradigm": "aux",
+                                        "section": "main",
+                                        "source": "monodix-analysis",
+                                    }
+                                ],
+                            },
+                        ],
+                    }
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    report_output = tmp_path / "summary.json"
+
+    result = runner.invoke(
+        app,
+        [
+            "summarize-training-instances",
+            str(aligned_path),
+            "--report-output",
+            str(report_output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    report = json.loads(report_output.read_text(encoding="utf-8"))
+    assert report["total_instances"] == 2
+    assert report["single_token_instances"] == 1
+    assert report["multi_word_instances"] == 1
+    assert report["candidate_count"]["max"] == 2
+    assert report["multi_word_candidate_path_count"]["mean"] == 1.0
+
+
 def test_train_and_predict_ranker_cli_with_fakes(tmp_path: Path, monkeypatch) -> None:
     ranking_path = tmp_path / "ranking.jsonl"
     ranking_path.write_text(

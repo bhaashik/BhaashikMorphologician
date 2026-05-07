@@ -102,6 +102,24 @@ Each language's paradigm/lexicon files are under `morphological-paradigms-and-le
 Build configs use TOML (see `configs/apertium-build.template.toml`). Key fields:
 `language`, `paradigm_dir`, `lexicon_file`, `feature_source`, `output`, `pardef_strategy`, `vibhakti_mode`, `category_template_naming`, `include_alphabet`.
 
+Training instances can be generated directly from aligned JSONL with:
+
+```bash
+bhaashik-morph build-training-instances reports/morph-aligned.jsonl reports/morph-train-instances.jsonl
+```
+
+Ranking input can be generated in one step from aligned JSONL with:
+
+```bash
+bhaashik-morph build-ranking-input-from-aligned reports/morph-aligned.jsonl reports/morph-ranking.jsonl
+```
+
+You can inspect the resulting mix with:
+
+```bash
+bhaashik-morph summarize-training-instances reports/morph-aligned.jsonl --report-output reports/morph-train-summary.json
+```
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 
