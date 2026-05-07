@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from bhaashik.morph.fst import MonodixRuntime
@@ -61,3 +62,31 @@ class WorkflowController:
                 include_scores=include_scores,
             )
         )
+
+
+class WorkflowTaskManager:
+    def __init__(self) -> None:
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="bhaashik-morph-workflow")
+
+    def submit_ml_ranker_workflow(
+        self,
+        aligned_input: Path,
+        output_dir: Path,
+        train_config: Path,
+        infer_config: Path,
+        checkpoint_dir: Path | None = None,
+        include_scores: bool = False,
+    ) -> Future[dict[str, object]]:
+        controller = WorkflowController()
+        return self._executor.submit(
+            controller.run_ml_ranker_workflow,
+            aligned_input,
+            output_dir,
+            train_config,
+            infer_config,
+            checkpoint_dir,
+            include_scores,
+        )
+
+    def shutdown(self) -> None:
+        self._executor.shutdown(wait=False, cancel_futures=True)

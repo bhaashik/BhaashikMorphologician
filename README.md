@@ -200,7 +200,7 @@ The UI currently supports:
 - runtime analysis of a surface form,
 - runtime generation from a lemma and optional tag bundle,
 - optional loading with an exact FST backend.
-- running the scripted ML workflow from the same window.
+- running the scripted ML workflow from the same window without blocking the UI thread.
 
 ## Django Host Integration
 

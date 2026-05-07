@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QTimer, Qt
     from PySide6.QtWidgets import (
         QCheckBox,
         QFileDialog,
@@ -24,7 +24,7 @@ try:
 except ImportError:
     _PYSIDE6_AVAILABLE = False
 
-from bhaashik.morph.ui.app import RuntimeController, WorkflowController
+from bhaashik.morph.ui.app import RuntimeController, WorkflowTaskManager
 
 
 class MainWindow(QMainWindow):
@@ -37,7 +37,11 @@ class MainWindow(QMainWindow):
         self._QMessageBox = QMessageBox
         self._Qt = Qt
         self.controller = RuntimeController()
-        self.workflow_controller = WorkflowController()
+        self.workflow_manager = WorkflowTaskManager()
+        self._workflow_future = None
+        self._workflow_timer = QTimer(self)
+        self._workflow_timer.setInterval(200)
+        self._workflow_timer.timeout.connect(self._poll_workflow_task)
 
         root = QWidget()
         layout = QVBoxLayout(root)
@@ -208,23 +212,42 @@ class MainWindow(QMainWindow):
         infer_config = Path(self.infer_config_edit.text()).expanduser()
         checkpoint_text = self.checkpoint_dir_edit.text().strip()
         checkpoint_dir = Path(checkpoint_text).expanduser() if checkpoint_text else None
+        if self._workflow_future is not None and not self._workflow_future.done():
+            self._show_error("A workflow run is already in progress.")
+            return
+
+        self.run_workflow_button.setEnabled(False)
+        self.status_box.append(
+            "ML workflow started\n"
+            f"  aligned input: {aligned_input}\n"
+            f"  output dir: {output_dir.resolve()}\n"
+        )
+        self._workflow_future = self.workflow_manager.submit_ml_ranker_workflow(
+            aligned_input=aligned_input,
+            output_dir=output_dir,
+            train_config=train_config,
+            infer_config=infer_config,
+            checkpoint_dir=checkpoint_dir,
+            include_scores=self.include_scores_check.isChecked(),
+        )
+        self._workflow_timer.start()
+
+    def _poll_workflow_task(self) -> None:
+        if self._workflow_future is None or not self._workflow_future.done():
+            return
+
+        self._workflow_timer.stop()
+        future = self._workflow_future
+        self._workflow_future = None
+        self.run_workflow_button.setEnabled(True)
         try:
-            result = self.workflow_controller.run_ml_ranker_workflow(
-                aligned_input=aligned_input,
-                output_dir=output_dir,
-                train_config=train_config,
-                infer_config=infer_config,
-                checkpoint_dir=checkpoint_dir,
-                include_scores=self.include_scores_check.isChecked(),
-            )
+            result = future.result()
         except Exception as exc:
             self._show_error(str(exc))
             return
 
         self.status_box.append(
             "ML workflow completed\n"
-            f"  aligned input: {aligned_input}\n"
-            f"  output dir: {output_dir.resolve()}\n"
             f"  checkpoint dir: {result['checkpoint_dir']}\n"
             f"  report: {result['report_output']}\n"
             f"  predictions: {result['predictions_output']}\n"

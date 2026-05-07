@@ -2,11 +2,11 @@
 
 ## Next Implementation Step
 
-- Move the desktop ML workflow onto a background task so long runs do not block the UI thread.
+- Add a small release-notes generator that can summarize the latest tag into a changelog stub.
 
 ## Follow-Up Work
 
-- Add a small release-notes generator that can summarize the latest tag into a changelog stub.
+- Add publish-time release notes automation after the CLI surface settles.
 
 ## Deferred
 

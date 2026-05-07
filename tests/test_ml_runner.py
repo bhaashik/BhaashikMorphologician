@@ -20,7 +20,7 @@ from bhaashik.morph.ml import (
     TrainingConfig,
 )
 from bhaashik.morph.ml.trainer import GroupedCandidateTrainer, TrainingMetrics
-from bhaashik.morph.ui.app import WorkflowController
+from bhaashik.morph.ui.app import WorkflowController, WorkflowTaskManager
 from bhaashik.morph.workflows import ml_ranker_workflow as workflow
 
 
@@ -933,6 +933,34 @@ def test_workflow_controller_bridges_to_scripted_workflow(tmp_path: Path, monkey
     paths = captured["paths"]
     assert paths.aligned_input == tmp_path / "aligned.jsonl"
     assert paths.include_scores is True
+    assert result["checkpoint_dir"] == str(tmp_path / "checkpoint")
+
+
+def test_workflow_task_manager_runs_workflow_in_background(tmp_path: Path, monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_run_workflow(paths):
+        captured["paths"] = paths
+        return {"checkpoint_dir": str(tmp_path / "checkpoint"), "report_output": str(tmp_path / "report.jsonl"), "predictions_output": str(tmp_path / "predictions.jsonl")}
+
+    monkeypatch.setattr("bhaashik.morph.ui.app.run_workflow", fake_run_workflow)
+
+    manager = WorkflowTaskManager()
+    future = manager.submit_ml_ranker_workflow(
+        aligned_input=tmp_path / "aligned.jsonl",
+        output_dir=tmp_path / "workflow",
+        train_config=tmp_path / "train.toml",
+        infer_config=tmp_path / "infer.toml",
+        checkpoint_dir=tmp_path / "checkpoint",
+        include_scores=False,
+    )
+
+    result = future.result(timeout=5)
+    manager.shutdown()
+
+    paths = captured["paths"]
+    assert paths.aligned_input == tmp_path / "aligned.jsonl"
+    assert paths.output_dir == tmp_path / "workflow"
     assert result["checkpoint_dir"] == str(tmp_path / "checkpoint")
 
 
