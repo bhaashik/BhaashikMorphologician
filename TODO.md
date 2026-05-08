@@ -2,4 +2,4 @@
 
 ## Next Implementation Step
 
-- Decide whether `input/` should stay tracked as product data or move to an external data bundle.
+- Keep `input/` versioned in-repo and document it as the working product data bundle.

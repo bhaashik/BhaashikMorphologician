@@ -1,7 +1,8 @@
 # Input Data
 
 This directory contains source corpora, lexicons, paradigm files, and reference monodix data
-used by the current Bhaashik Morphologician workflows.
+used by the current Bhaashik Morphologician workflows. It is intentionally versioned in-repo so
+the current build, test, and release workflows stay reproducible without an external data bundle.
 
 ## Layout
 

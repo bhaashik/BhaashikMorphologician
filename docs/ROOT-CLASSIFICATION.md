@@ -31,6 +31,7 @@ These roots belong to the current supported Morph surface:
   - current build and client templates
 - `input/`
   - source corpora and lexicon material used by current workflows
+  - intentionally tracked in the repository as product data, not an external bundle
 - `mappings/`
   - current notation and conversion mappings
 - `packaging/`
@@ -109,4 +110,4 @@ The next cleanup steps for this repo are:
 2. keep bridge and packaging metadata current and visible
 3. treat the old environment files and requirements files as transitional
 4. keep generated release artifacts out of the supported runtime surface
-
+5. keep `input/` versioned in-repo as the working product data bundle
