@@ -65,6 +65,7 @@ from bhaashik.morph.util.validation import CombinedValidator
 from bhaashik.morph.util.dix_semantics import compare_dix_files, normalize_dix_file
 from bhaashik.morph.workflows.desktop_release import package_desktop_release
 from bhaashik.morph.workflows.desktop_publish import publish_desktop_release
+from bhaashik.morph.workflows.desktop_release_pipeline import run_release_pipeline, DesktopReleasePipelinePaths
 
 
 app = typer.Typer(
@@ -842,6 +843,41 @@ def cmd_publish_desktop_release(
     """Promote a prepared release tree into a versioned publish directory."""
     result = publish_desktop_release(release_dir, publish_root, release_tag=release_tag)
     rprint(str(result.published_dir))
+
+
+@app.command("release-desktop")
+def cmd_release_desktop(
+    bundle_dir: Path = typer.Option(
+        Path("dist/BhaashikMorphologician"), help="Native bundle directory produced by PyInstaller"
+    ),
+    release_dir: Path = typer.Option(
+        Path("release/linux/BhaashikMorphologician"), help="Output release directory"
+    ),
+    publish_root: Path = typer.Option(
+        Path("publish/linux"), help="Base directory for published release trees"
+    ),
+    repo_root: Path = typer.Option(
+        Path("."), help="Repository root used to generate release notes from git tags"
+    ),
+    latest_tag: Optional[str] = typer.Option(
+        None, help="Optional tag name to summarize instead of the latest tag"
+    ),
+    release_tag: Optional[str] = typer.Option(
+        None, help="Optional release tag to use instead of the latest git tag"
+    ),
+) -> None:
+    """Package and publish a desktop release in one command."""
+    result = run_release_pipeline(
+        DesktopReleasePipelinePaths(
+            bundle_dir=bundle_dir,
+            release_dir=release_dir,
+            publish_root=publish_root,
+            repo_root=repo_root,
+            latest_tag=latest_tag,
+            release_tag=release_tag,
+        )
+    )
+    rprint(str(result.publication.published_dir))
 
 
 # ---------------------------------------------------------------------------

@@ -251,6 +251,7 @@ UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph build-desktop-client --dry-run
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph build-desktop-client
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph package-desktop-release
 UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph publish-desktop-release
+UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph release-desktop
 ```
 
 The desktop bundling path uses PyInstaller and includes `input/`, `mappings/`, and `reports/`
@@ -262,6 +263,8 @@ directory based on the latest git tag.
 
 `publish-desktop-release` promotes the prepared release tree into a versioned `publish/`
 directory and emits a small JSON manifest for downstream release automation.
+
+`release-desktop` runs packaging and publication in one command.
 
 Release-facing desktop metadata now lives under:
 

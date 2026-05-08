@@ -8,6 +8,7 @@
 - Added a git-based release-notes stub generator for the latest tag.
 - The desktop release packager now writes a `RELEASE_NOTES.md` stub alongside the assembled native bundle.
 - Added a `publish-desktop-release` command that promotes the prepared release tree into a versioned publish directory.
+- Added a `release-desktop` command that packages and publishes the desktop release in one step.
 
 ## v1.1.3
 

@@ -158,6 +158,9 @@ directory so packaging and release note generation stay in one workflow.
 The next release step is `publish-desktop-release`, which promotes the prepared release tree into
 a versioned `publish/` directory and writes a small manifest for downstream automation.
 
+The one-command release automation is `release-desktop`, which packages the bundle, writes release
+notes, and then publishes the resulting release tree.
+
 The ML runner templates are `configs/morph-train.template.toml` and `configs/morph-infer.template.toml`, consumed by:
 `build-ranking-input`, `train-morph-ranker`, `evaluate-morph-ranker`, and `predict-morph-ranker`.
 
