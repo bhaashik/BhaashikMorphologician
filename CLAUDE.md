@@ -147,6 +147,9 @@ bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping ma
 The `--feature-mapping` file is a TOML label map that lets UniMorph export target a specific schema
 instead of the default pass-through bundle labels.
 
+Conversion validation runs are archived under `conversion-validation/`, with `latest/` reserved for
+the most recent output from `validate-conversions`.
+
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 
 ```bash

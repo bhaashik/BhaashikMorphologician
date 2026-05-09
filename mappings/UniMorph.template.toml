@@ -11,6 +11,31 @@ person = "Person"
 case = "Case"
 vib = "Vib"
 tam = "TAM"
+Tense = "Tense"
+Aspect = "Aspect"
+Mood = "Mood"
+VerbForm = "VerbForm"
+
+[source_aliases]
+pos = "UPOS"
+UPOS = "UPOS"
+XPOS = "UPOS"
+gender = "Gender"
+Gender = "Gender"
+number = "Number"
+Number = "Number"
+person = "Person"
+Person = "Person"
+case = "Case"
+Case = "Case"
+vib = "Vib"
+Vib = "Vib"
+tam = "tam"
+TAM = "TAM"
+Tense = "Tense"
+Aspect = "Aspect"
+Mood = "Mood"
+VerbForm = "VerbForm"
 
 [values.pos]
 n = "NOUN"
@@ -54,3 +79,23 @@ o = "Obl"
 [values.tam]
 "0" = "VerbForm=Fin"
 rahA = "Aspect=Prog"
+
+[values.Tense]
+Pres = "Pres"
+Past = "Past"
+Fut = "Fut"
+
+[values.Aspect]
+Perf = "Perf"
+Imp = "Imp"
+Prog = "Prog"
+
+[values.Mood]
+Imp = "Imp"
+Ind = "Ind"
+
+[values.VerbForm]
+Inf = "Inf"
+Conv = "Conv"
+Part = "Part"
+Fin = "Fin"

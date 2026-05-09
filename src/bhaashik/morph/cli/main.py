@@ -67,6 +67,7 @@ from bhaashik.morph.workflows.desktop_release import package_desktop_release
 from bhaashik.morph.workflows.desktop_publish import publish_desktop_release
 from bhaashik.morph.workflows.desktop_release_pipeline import run_release_pipeline, DesktopReleasePipelinePaths
 from bhaashik.morph.workflows.unimorph_export import export_unimorph
+from bhaashik.morph.val import run_conversion_validation_suite
 
 
 app = typer.Typer(
@@ -798,6 +799,47 @@ def cmd_audit_hindi_notation(
 ) -> None:
     """Audit Hindi monodix <-> UD/CPG mappings against a verified Hindi .dix file."""
     run_audit_hindi_notation(dix, hindi_to_ud, ud_to_hindi, hindi_to_cpg, cpg_to_hindi, output)
+
+
+@app.command("validate-conversions")
+def cmd_validate_conversions(
+    custom_source: Path = typer.Option(
+        Path("tests/fixtures/sample_af_input.txt"), help="Custom AF-style source file"
+    ),
+    hindi_dix: Path = typer.Option(
+        Path("input/hindi/apertium-hin.hin.dix"), help="Verified Hindi monodix .dix file"
+    ),
+    custom_to_hindi: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "CustomToHindiMonodix.toml", help="Custom to Hindi monodix mapping"
+    ),
+    hindi_to_ud: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "HindiMonodixToUD.toml", help="Hindi monodix to UD mapping"
+    ),
+    ud_to_hindi: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "UDToHindiMonodix.toml", help="UD to Hindi monodix mapping"
+    ),
+    unimorph_mapping: Path = typer.Option(
+        DEFAULT_MAPPINGS_DIR / "UniMorph.template.toml", help="UniMorph label template"
+    ),
+    output_dir: Path = typer.Option(
+        Path("conversion-validation/latest"), help="Directory where validation reports are written"
+    ),
+    sample_limit: int = typer.Option(
+        10, help="Maximum number of mismatch samples to write per validation case"
+    ),
+) -> None:
+    """Run round-trip validation chains across custom, Hindi, UD, and UniMorph conversions."""
+    suite = run_conversion_validation_suite(
+        custom_source=custom_source,
+        hindi_dix=hindi_dix,
+        custom_to_hindi_mapping=custom_to_hindi,
+        hindi_to_ud_mapping=hindi_to_ud,
+        ud_to_hindi_mapping=ud_to_hindi,
+        unimorph_mapping=unimorph_mapping,
+        output_dir=output_dir,
+        sample_limit=sample_limit,
+    )
+    rprint(json.dumps(suite.to_summary_dict(), indent=2, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------------------

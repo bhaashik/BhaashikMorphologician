@@ -27,6 +27,7 @@ def build_unimorph_mapper(feature_mapping: Path | None = None) -> UniMorphMapper
         return _default_unimorph_mapper
 
     mapping = load_mapping(feature_mapping)
+    source_aliases = {str(slot): str(alias) for slot, alias in mapping.get("source_aliases", {}).items()}
     slot_labels = {str(slot): str(label) for slot, label in mapping.get("slot_labels", {}).items()}
     value_labels = {
         str(slot): {str(value): str(mapped) for value, mapped in values.items()}
@@ -36,8 +37,9 @@ def build_unimorph_mapper(feature_mapping: Path | None = None) -> UniMorphMapper
     def mapper(slot: str, value: str) -> str | None:
         if not value:
             return None
-        label = slot_labels.get(slot, slot)
-        mapped_value = value_labels.get(slot, {}).get(value, value)
+        canonical_slot = source_aliases.get(slot, slot)
+        label = slot_labels.get(canonical_slot, canonical_slot)
+        mapped_value = value_labels.get(canonical_slot, {}).get(value, value)
         if mapped_value == "":
             return None
         return f"{label}={mapped_value}"

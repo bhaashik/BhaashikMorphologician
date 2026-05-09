@@ -78,6 +78,34 @@ but writes a tab-separated UniMorph diagnostic export instead of a `.dix` file.
 The `--feature-mapping` file lets you replace the default pass-through labels with a
 schema-specific UniMorph label map.
 
+## Conversion Validation
+
+The repo now includes a dedicated round-trip validation module at `bhaashik.morph.val`, a
+CLI command that writes validation artifacts into `conversion-validation/`, and a tracked
+archive location for future validation runs:
+
+```bash
+bhaashik-morph validate-conversions \
+  --custom-source tests/fixtures/sample_af_input.txt \
+  --hindi-dix input/hindi/apertium-hin.hin.dix \
+  --output-dir conversion-validation/latest
+```
+
+The validation suite covers these chains:
+
+1. custom monodix -> Hindi monodix -> custom monodix
+2. Hindi monodix -> custom monodix -> Hindi monodix
+3. Hindi monodix -> UD/UniMorph -> Hindi monodix
+4. UD/UniMorph -> Hindi monodix -> UD/UniMorph
+5. custom monodix -> UD/UniMorph -> custom monodix
+
+Cases 3 and 5 are expected to be lossy because Hindi Apertium monodix carries more information than
+the UD/UniMorph stage preserves. Case 4 is expected to round-trip cleanly for the supported
+UD/UniMorph subset. The command writes a summary JSON, a markdown summary, and per-case JSON/JSONL
+artifacts into `conversion-validation/latest/` by default. Future validation runs should be stored in
+sibling subdirectories under `conversion-validation/`, with a short README and the generated summary
+artifacts preserved alongside each run.
+
 ## Hindi Notation Tools
 
 Verified Hindi/Apertium tag inventory is available in:

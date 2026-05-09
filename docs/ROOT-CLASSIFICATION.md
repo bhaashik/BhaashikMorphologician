@@ -40,6 +40,8 @@ These roots belong to the current supported Morph surface:
   - current orchestration and release scripts
 - `reports/`
   - current audit and comparison reports
+- `conversion-validation/`
+  - current and archived conversion-validation outputs
 - `README.md`
 - `pyproject.toml`
 - `setup.py`
