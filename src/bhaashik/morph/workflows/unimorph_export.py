@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from bhaashik.morph.util.mappings import load_mapping
 from bhaashik.morph.io import MarkdownDataLoader, UniMorphExporter
+from bhaashik.morph.io.unimorph import UniMorphMapper
 
 
 def export_unimorph(
@@ -11,11 +13,36 @@ def export_unimorph(
     paradigm_dir: Path,
     lexicon_file: Path,
     output: Path,
+    feature_mapping: Path | None = None,
 ) -> Path:
     loader = MarkdownDataLoader()
     fs_map, categories, lexicon = loader.load_all(feature_source, paradigm_dir, lexicon_file)
-    UniMorphExporter().export(output, categories, fs_map, lexicon)
+    mapper = build_unimorph_mapper(feature_mapping)
+    UniMorphExporter(feature_mapper=mapper).export(output, categories, fs_map, lexicon)
     return output.resolve()
+
+
+def build_unimorph_mapper(feature_mapping: Path | None = None) -> UniMorphMapper:
+    if feature_mapping is None:
+        return _default_unimorph_mapper
+
+    mapping = load_mapping(feature_mapping)
+    slot_labels = {str(slot): str(label) for slot, label in mapping.get("slot_labels", {}).items()}
+    value_labels = {
+        str(slot): {str(value): str(mapped) for value, mapped in values.items()}
+        for slot, values in mapping.get("values", {}).items()
+    }
+
+    def mapper(slot: str, value: str) -> str | None:
+        if not value:
+            return None
+        label = slot_labels.get(slot, slot)
+        mapped_value = value_labels.get(slot, {}).get(value, value)
+        if mapped_value == "":
+            return None
+        return f"{label}={mapped_value}"
+
+    return mapper
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -44,7 +71,25 @@ def main(argv: list[str] | None = None) -> None:
         default=Path("output/unimorph.tsv"),
         help="Output UniMorph TSV path",
     )
+    parser.add_argument(
+        "--feature-mapping",
+        type=Path,
+        default=None,
+        help="Optional TOML file with UniMorph slot and value labels",
+    )
     args = parser.parse_args(argv)
 
-    output = export_unimorph(args.feature_source, args.paradigm_dir, args.lexicon_file, args.output)
+    output = export_unimorph(
+        args.feature_source,
+        args.paradigm_dir,
+        args.lexicon_file,
+        args.output,
+        feature_mapping=args.feature_mapping,
+    )
     print(output)
+
+
+def _default_unimorph_mapper(slot: str, value: str) -> str | None:
+    if not value:
+        return None
+    return f"{slot}={value}"

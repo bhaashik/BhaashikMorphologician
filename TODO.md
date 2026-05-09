@@ -2,4 +2,4 @@
 
 ## Next Implementation Step
 
-- Add a configurable UniMorph feature-mapper path for `export-unimorph` so TSV export can target a real schema.
+- Add a language-specific UniMorph mapping preset for Hindi so the template can be used without editing by hand.

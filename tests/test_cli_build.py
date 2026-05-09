@@ -89,6 +89,31 @@ def test_run_export_unimorph_from_cli_args(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
+    feature_mapping = tmp_path / "unimorph.toml"
+    feature_mapping.write_text(
+        "\n".join(
+            [
+                "[slot_labels]",
+                'pos = "UPOS"',
+                'gender = "Gender"',
+                'number = "Number"',
+                "",
+                "[values.pos]",
+                'n = "NOUN"',
+                'v = "VERB"',
+                "",
+                "[values.gender]",
+                'm = "Masc"',
+                "",
+                "[values.number]",
+                'sg = "Sing"',
+                'pl = "Plur"',
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
     output_path = tmp_path / "sample.tsv"
     result = runner.invoke(
         app,
@@ -102,12 +127,17 @@ def test_run_export_unimorph_from_cli_args(tmp_path: Path) -> None:
             str(FIXTURES_DIR / "sample_lexicon.csv"),
             "--output",
             str(output_path),
+            "--feature-mapping",
+            str(feature_mapping),
         ],
     )
 
     assert result.exit_code == 0, result.output
     output_text = output_path.read_text(encoding="utf-8")
     assert output_text.strip()
+    assert "UPOS=NOUN" in output_text
+    assert "Gender=Masc" in output_text
+    assert "Number=Sing" in output_text
     for line in output_text.splitlines():
         if line.strip():
             assert len(line.split("\t")) == 3

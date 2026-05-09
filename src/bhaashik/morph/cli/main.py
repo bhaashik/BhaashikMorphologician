@@ -539,6 +539,9 @@ def cmd_export_unimorph(
     paradigm_dir: Optional[Path] = typer.Option(None, help="Directory containing .p files"),
     lexicon_file: Optional[Path] = typer.Option(None, help="Lexicon CSV/TXT file"),
     output: Optional[Path] = typer.Option(None, help="Output UniMorph TSV path"),
+    feature_mapping: Optional[Path] = typer.Option(
+        None, "--feature-mapping", help="Optional TOML file defining UniMorph labels"
+    ),
 ) -> None:
     """Export the loaded morphology data as UniMorph TSV."""
     cfg = load_config(config) if config else {}
@@ -561,8 +564,16 @@ def cmd_export_unimorph(
         )
     )
     _output = Path(resolve_setting(output, cfg, "output", "output/unimorph.tsv"))
+    _feature_mapping_value = resolve_setting(feature_mapping, cfg, "feature_mapping", None)
+    _feature_mapping = Path(_feature_mapping_value) if _feature_mapping_value else None
 
-    output_path = export_unimorph(_feature_source, _paradigm_dir, _lexicon_file, _output)
+    output_path = export_unimorph(
+        _feature_source,
+        _paradigm_dir,
+        _lexicon_file,
+        _output,
+        feature_mapping=_feature_mapping,
+    )
 
     rprint("[bold green]=== UniMorph Export Summary ===[/bold green]")
     rprint(f"Output: {output_path}")

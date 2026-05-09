@@ -141,8 +141,11 @@ bhaashik-morph export-morph-ranker-csv reports/morph-ranking.jsonl reports/morph
 UniMorph TSV export is also exposed through:
 
 ```bash
-bhaashik-morph export-unimorph --output output/unimorph.tsv
+bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/UniMorph.template.toml
 ```
+
+The `--feature-mapping` file is a TOML label map that lets UniMorph export target a specific schema
+instead of the default pass-through bundle labels.
 
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 
