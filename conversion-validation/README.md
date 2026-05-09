@@ -23,5 +23,8 @@ The current validation suite covers these round trips:
 4. UD/UniMorph -> Hindi monodix -> UD/UniMorph
 5. custom monodix -> UD/UniMorph -> custom monodix
 
+See [DIRECTIONS.md](DIRECTIONS.md) for the detailed purpose and fidelity expectations for each
+validation path.
+
 Treat `latest/` as the most recent run and keep older runs in sibling directories when you need
 to compare conversion behavior over time.

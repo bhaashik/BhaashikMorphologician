@@ -150,7 +150,8 @@ instead of the default pass-through bundle labels.
 remains the editable starting point for new schemas.
 
 Conversion validation runs are archived under `conversion-validation/`, with `latest/` reserved for
-the most recent output from `validate-conversions`.
+the most recent output from `validate-conversions`. Detailed path-by-path notes live in
+`conversion-validation/DIRECTIONS.md`.
 
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 

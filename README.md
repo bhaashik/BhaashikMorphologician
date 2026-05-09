@@ -108,6 +108,9 @@ sibling subdirectories under `conversion-validation/`, with a short README and t
 artifacts preserved alongside each run. The validation command uses the Hindi UniMorph preset by
 default, so the round-trip checks line up with the Hindi-specific export mapping.
 
+Detailed notes for each validation direction live in
+[conversion-validation/DIRECTIONS.md](conversion-validation/DIRECTIONS.md).
+
 ## Hindi Notation Tools
 
 Verified Hindi/Apertium tag inventory is available in:
