@@ -22,7 +22,7 @@ def test_conversion_validation_suite_writes_archived_artifacts(tmp_path: Path) -
         custom_to_hindi_mapping=Path("mappings/CustomToHindiMonodix.toml"),
         hindi_to_ud_mapping=Path("mappings/HindiMonodixToUD.toml"),
         ud_to_hindi_mapping=Path("mappings/UDToHindiMonodix.toml"),
-        unimorph_mapping=Path("mappings/UniMorph.template.toml"),
+        unimorph_mapping=Path("mappings/HindiUniMorph.toml"),
         output_dir=output_dir,
         sample_limit=2,
     )

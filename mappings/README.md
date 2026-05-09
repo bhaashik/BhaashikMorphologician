@@ -8,6 +8,7 @@ Guidelines:
 - update existing mappings in place as the annotation design evolves,
 - add new `*.toml` files here for new target schemas,
 - use `template-morph.toml` as a starting point for new mappings,
+- use `HindiUniMorph.toml` as the ready-made Hindi preset for UniMorph export and validation,
 - run the CLI coverage command after changes to see what remains unmapped.
 
 Examples:
@@ -21,5 +22,6 @@ python -m bhaashik_morph.cli.main ud-to-hindi-monodix input-feats.txt --mapping 
 python -m bhaashik_morph.cli.main cpg-to-hindi-monodix input-feats.txt --mapping mappings/CPGToHindiMonodix.toml
 python -m bhaashik_morph.cli.main hindi-monodix-to-ud input-tags.txt --mapping mappings/HindiMonodixToUD.toml
 python -m bhaashik_morph.cli.main hindi-monodix-to-cpg input-tags.txt --mapping mappings/HindiMonodixToCPG.toml
+python -m bhaashik_morph.cli.main export-unimorph --feature-mapping mappings/HindiUniMorph.toml
 python -m bhaashik_morph.cli.main audit-hindi-notation --output reports/hindi-notation-audit.txt
 ```

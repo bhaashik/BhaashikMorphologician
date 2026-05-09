@@ -4,6 +4,7 @@ from pathlib import Path
 
 from bhaashik.morph.api import MorphologyExporter
 from bhaashik.morph.io import MarkdownDataLoader, UniMorphExporter
+from bhaashik.morph.workflows.unimorph_export import build_unimorph_mapper
 
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -89,6 +90,14 @@ def test_custom_mapper_is_applied(tmp_path: Path) -> None:
             for token in bundle.split(";"):
                 if token and token != "_":
                     assert token == token.upper(), f"Expected uppercase token: {token!r}"
+
+
+def test_hindi_unimorph_preset_builds_expected_mapper() -> None:
+    mapper = build_unimorph_mapper(Path("mappings/HindiUniMorph.toml"))
+
+    assert mapper("pos", "n") == "UPOS=NOUN"
+    assert mapper("gender", "m") == "Gender=Masc"
+    assert mapper("tam", "0") == "TAM=VerbForm=Fin"
 
 
 def test_apertium_writer_satisfies_exporter_protocol() -> None:

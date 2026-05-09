@@ -819,7 +819,7 @@ def cmd_validate_conversions(
         DEFAULT_MAPPINGS_DIR / "UDToHindiMonodix.toml", help="UD to Hindi monodix mapping"
     ),
     unimorph_mapping: Path = typer.Option(
-        DEFAULT_MAPPINGS_DIR / "UniMorph.template.toml", help="UniMorph label template"
+        DEFAULT_MAPPINGS_DIR / "HindiUniMorph.toml", help="Hindi-specific UniMorph label preset"
     ),
     output_dir: Path = typer.Option(
         Path("conversion-validation/latest"), help="Directory where validation reports are written"

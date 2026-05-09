@@ -240,8 +240,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--unimorph-mapping",
         type=Path,
-        default=Path("mappings/UniMorph.template.toml"),
-        help="UniMorph label template",
+        default=Path("mappings/HindiUniMorph.toml"),
+        help="Hindi-specific UniMorph label preset",
     )
     parser.add_argument(
         "--output-dir",
@@ -603,6 +603,9 @@ def _parse_unimorph_bundle(bundle: str) -> dict[str, str]:
 
 def _normalize_unimorph_features(features: dict[str, str], unimorph_spec: dict) -> dict[str, str]:
     source_aliases = {str(key): str(value) for key, value in unimorph_spec.get("source_aliases", {}).items()}
+    reverse_aliases: dict[str, str] = {}
+    for raw_slot, canonical_slot in source_aliases.items():
+        reverse_aliases.setdefault(canonical_slot, raw_slot)
     values = unimorph_spec.get("values", {})
     normalized: dict[str, str] = {}
     for key, value in features.items():
@@ -611,7 +614,9 @@ def _normalize_unimorph_features(features: dict[str, str], unimorph_spec: dict) 
         canonical = source_aliases.get(key, key)
         if canonical not in source_aliases.values() and canonical not in values:
             continue
-        mapped_value = values.get(canonical, {}).get(value, value)
+        mapped_value = values.get(canonical, {}).get(value)
+        if mapped_value is None:
+            mapped_value = values.get(reverse_aliases.get(canonical, ""), {}).get(value, value)
         if mapped_value:
             normalized[canonical] = mapped_value
     return normalized

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a Hindi-specific UniMorph preset at `mappings/HindiUniMorph.toml` and wired the validation
+  suite to use it by default.
 - Added a `validate-conversions` command and the `bhaashik.morph.val` conversion-validation module.
 - Added round-trip validation coverage for custom monodix, Hindi monodix, and UD/UniMorph conversion paths.
 - Added a tracked `conversion-validation/` archive location for validation summaries and case reports.

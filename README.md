@@ -70,13 +70,14 @@ bhaashik-morph build-monodix --config configs/my-build.toml
 The same loaded morphology bundle can also be exported as UniMorph TSV:
 
 ```bash
-bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/UniMorph.template.toml
+bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/HindiUniMorph.toml
 ```
 
 This uses the same feature structures, paradigms, and lexicon inputs as the monodix builder,
 but writes a tab-separated UniMorph diagnostic export instead of a `.dix` file.
 The `--feature-mapping` file lets you replace the default pass-through labels with a
-schema-specific UniMorph label map.
+schema-specific UniMorph label map. `mappings/HindiUniMorph.toml` is the ready-to-use Hindi
+preset; `mappings/UniMorph.template.toml` remains the editable starting point for new schemas.
 
 ## Conversion Validation
 
@@ -104,7 +105,8 @@ the UD/UniMorph stage preserves. Case 4 is expected to round-trip cleanly for th
 UD/UniMorph subset. The command writes a summary JSON, a markdown summary, and per-case JSON/JSONL
 artifacts into `conversion-validation/latest/` by default. Future validation runs should be stored in
 sibling subdirectories under `conversion-validation/`, with a short README and the generated summary
-artifacts preserved alongside each run.
+artifacts preserved alongside each run. The validation command uses the Hindi UniMorph preset by
+default, so the round-trip checks line up with the Hindi-specific export mapping.
 
 ## Hindi Notation Tools
 

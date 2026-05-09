@@ -1,0 +1,101 @@
+[meta]
+source = "Hindi morphology bundle"
+target = "UniMorph TSV"
+notes = "Hindi-specific UniMorph preset for export and validation."
+
+[slot_labels]
+pos = "UPOS"
+gender = "Gender"
+number = "Number"
+person = "Person"
+case = "Case"
+vib = "Vib"
+tam = "TAM"
+Tense = "Tense"
+Aspect = "Aspect"
+Mood = "Mood"
+VerbForm = "VerbForm"
+
+[source_aliases]
+pos = "UPOS"
+UPOS = "UPOS"
+XPOS = "UPOS"
+gender = "Gender"
+Gender = "Gender"
+number = "Number"
+Number = "Number"
+person = "Person"
+Person = "Person"
+case = "Case"
+Case = "Case"
+vib = "Vib"
+Vib = "Vib"
+tam = "TAM"
+TAM = "TAM"
+Tense = "Tense"
+Aspect = "Aspect"
+Mood = "Mood"
+VerbForm = "VerbForm"
+
+[values.pos]
+n = "NOUN"
+v = "VERB"
+adj = "ADJ"
+adv = "ADV"
+prn = "PRON"
+det = "DET"
+num = "NUM"
+
+[values.gender]
+m = "Masc"
+f = "Fem"
+nt = "Neut"
+mf = "Com"
+mfn = "Com"
+
+[values.number]
+sg = "Sing"
+pl = "Plur"
+sp = "Count"
+
+[values.person]
+"1" = "1"
+"2" = "2"
+"3" = "3"
+
+[values.case]
+d = "Nom"
+o = "Obl"
+nom = "Nom"
+obl = "Obl"
+gen = "Gen"
+dat = "Dat"
+acc = "Acc"
+
+[values.vib]
+d = "Nom"
+o = "Obl"
+
+[values.tam]
+"0" = "VerbForm=Fin"
+rahA = "Aspect=Prog"
+
+[values.Tense]
+Pres = "Pres"
+Past = "Past"
+Fut = "Fut"
+
+[values.Aspect]
+Perf = "Perf"
+Imp = "Imp"
+Prog = "Prog"
+
+[values.Mood]
+Imp = "Imp"
+Ind = "Ind"
+
+[values.VerbForm]
+Inf = "Inf"
+Conv = "Conv"
+Part = "Part"
+Fin = "Fin"

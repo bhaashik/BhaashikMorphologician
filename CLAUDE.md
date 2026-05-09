@@ -141,11 +141,13 @@ bhaashik-morph export-morph-ranker-csv reports/morph-ranking.jsonl reports/morph
 UniMorph TSV export is also exposed through:
 
 ```bash
-bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/UniMorph.template.toml
+bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/HindiUniMorph.toml
 ```
 
 The `--feature-mapping` file is a TOML label map that lets UniMorph export target a specific schema
 instead of the default pass-through bundle labels.
+`mappings/HindiUniMorph.toml` is the ready-to-use Hindi preset; `mappings/UniMorph.template.toml`
+remains the editable starting point for new schemas.
 
 Conversion validation runs are archived under `conversion-validation/`, with `latest/` reserved for
 the most recent output from `validate-conversions`.

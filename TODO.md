@@ -2,5 +2,5 @@
 
 ## Next Implementation Step
 
-- Add a Hindi-specific UniMorph mapping preset and expand conversion-validation coverage to a broader
-  fixture set once the current round-trip suite is archived under `conversion-validation/`.
+- Expand `conversion-validation/` coverage to a broader fixture set and add comparable presets for
+  other supported languages once the Hindi preset is stabilized in daily use.

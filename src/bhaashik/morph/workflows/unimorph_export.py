@@ -39,7 +39,9 @@ def build_unimorph_mapper(feature_mapping: Path | None = None) -> UniMorphMapper
             return None
         canonical_slot = source_aliases.get(slot, slot)
         label = slot_labels.get(canonical_slot, canonical_slot)
-        mapped_value = value_labels.get(canonical_slot, {}).get(value, value)
+        mapped_value = value_labels.get(slot, {}).get(value)
+        if mapped_value is None:
+            mapped_value = value_labels.get(canonical_slot, {}).get(value, value)
         if mapped_value == "":
             return None
         return f"{label}={mapped_value}"
