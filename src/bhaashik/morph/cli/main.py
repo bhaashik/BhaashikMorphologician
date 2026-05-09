@@ -66,6 +66,7 @@ from bhaashik.morph.util.dix_semantics import compare_dix_files, normalize_dix_f
 from bhaashik.morph.workflows.desktop_release import package_desktop_release
 from bhaashik.morph.workflows.desktop_publish import publish_desktop_release
 from bhaashik.morph.workflows.desktop_release_pipeline import run_release_pipeline, DesktopReleasePipelinePaths
+from bhaashik.morph.workflows.unimorph_export import export_unimorph
 
 
 app = typer.Typer(
@@ -527,6 +528,44 @@ def cmd_build_monodix(
     rprint(f"Paradigm categories: {len(categories)}")
     rprint(f"Lexicon entries: {len(lexicon)}")
     rprint(f"Output: {_output.resolve()}")
+
+
+@app.command("export-unimorph")
+def cmd_export_unimorph(
+    config: Optional[Path] = typer.Option(None, help="Optional TOML config file"),
+    feature_source: Optional[Path] = typer.Option(
+        None, help="Feature structure source file or project directory"
+    ),
+    paradigm_dir: Optional[Path] = typer.Option(None, help="Directory containing .p files"),
+    lexicon_file: Optional[Path] = typer.Option(None, help="Lexicon CSV/TXT file"),
+    output: Optional[Path] = typer.Option(None, help="Output UniMorph TSV path"),
+) -> None:
+    """Export the loaded morphology data as UniMorph TSV."""
+    cfg = load_config(config) if config else {}
+
+    _feature_source = Path(resolve_setting(feature_source, cfg, "feature_source", "."))
+    _paradigm_dir = Path(
+        resolve_setting(
+            paradigm_dir,
+            cfg,
+            "paradigm_dir",
+            "input/Bhojpuri-Magahi-and-Maithili-Linguistic-Resources/bhojpuri/paradigms",
+        )
+    )
+    _lexicon_file = Path(
+        resolve_setting(
+            lexicon_file,
+            cfg,
+            "lexicon_file",
+            "input/Bhojpuri-Magahi-and-Maithili-Linguistic-Resources/bhojpuri/lexicon.txt",
+        )
+    )
+    _output = Path(resolve_setting(output, cfg, "output", "output/unimorph.tsv"))
+
+    output_path = export_unimorph(_feature_source, _paradigm_dir, _lexicon_file, _output)
+
+    rprint("[bold green]=== UniMorph Export Summary ===[/bold green]")
+    rprint(f"Output: {output_path}")
 
 
 # ---------------------------------------------------------------------------

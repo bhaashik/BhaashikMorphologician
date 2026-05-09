@@ -79,3 +79,35 @@ def test_run_build_monodix_from_config_file(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     output_text = (tmp_path / "config-output.dix").read_text(encoding="utf-8")
     assert "<dictionary>" in output_text
+
+
+def test_run_export_unimorph_from_cli_args(tmp_path: Path) -> None:
+    paradigm_dir = tmp_path / "paradigms"
+    paradigm_dir.mkdir()
+    (paradigm_dir / "Noun_m.p").write_text(
+        (FIXTURES_DIR / "sample_paradigm.p").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    output_path = tmp_path / "sample.tsv"
+    result = runner.invoke(
+        app,
+        [
+            "export-unimorph",
+            "--feature-source",
+            str(FIXTURES_DIR / "sample_feature_structures_structured.md"),
+            "--paradigm-dir",
+            str(paradigm_dir),
+            "--lexicon-file",
+            str(FIXTURES_DIR / "sample_lexicon.csv"),
+            "--output",
+            str(output_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    output_text = output_path.read_text(encoding="utf-8")
+    assert output_text.strip()
+    for line in output_text.splitlines():
+        if line.strip():
+            assert len(line.split("\t")) == 3

@@ -2,4 +2,4 @@
 
 ## Next Implementation Step
 
-- Keep `input/` versioned in-repo and document it as the working product data bundle.
+- Add a configurable UniMorph feature-mapper path for `export-unimorph` so TSV export can target a real schema.

@@ -65,6 +65,17 @@ Example:
 bhaashik-morph build-monodix --config configs/my-build.toml
 ```
 
+## UniMorph Export
+
+The same loaded morphology bundle can also be exported as UniMorph TSV:
+
+```bash
+bhaashik-morph export-unimorph --output output/unimorph.tsv
+```
+
+This uses the same feature structures, paradigms, and lexicon inputs as the monodix builder,
+but writes a tab-separated UniMorph diagnostic export instead of a `.dix` file.
+
 ## Hindi Notation Tools
 
 Verified Hindi/Apertium tag inventory is available in:

@@ -138,6 +138,12 @@ For spreadsheet review, export the same rows to CSV with:
 bhaashik-morph export-morph-ranker-csv reports/morph-ranking.jsonl reports/morph-report.csv --config configs/morph-infer.template.toml
 ```
 
+UniMorph TSV export is also exposed through:
+
+```bash
+bhaashik-morph export-unimorph --output output/unimorph.tsv
+```
+
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 
 ```bash
