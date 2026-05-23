@@ -40,6 +40,8 @@ These roots belong to the current supported Morph surface:
   - current orchestration and release scripts
 - `reports/`
   - current audit and comparison reports
+  - `morphology-summary/`
+    - linguist-facing morphology summaries and archives
 - `conversion-validation/`
   - current and archived conversion-validation outputs
 - `README.md`

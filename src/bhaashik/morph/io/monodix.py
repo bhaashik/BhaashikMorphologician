@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from enum import Enum
@@ -63,6 +64,7 @@ class ApertiumMonodixWriter:
     category_template_pardef_naming: CategoryTemplatePardefNaming = (
         CategoryTemplatePardefNaming.STEM_SUFFIX
     )
+    feature_tag_converter: Callable[[FeatureStructure], list[str]] | None = None
     category_template_names: dict[str, str] = field(default_factory=dict, init=False)
 
     # ------------------------------------------------------------------
@@ -154,6 +156,10 @@ class ApertiumMonodixWriter:
     def _write_alphabet(alphabet: list[str]) -> str:
         return f"  <alphabet>{escape(''.join(alphabet))}</alphabet>\n\n"
 
+    @staticmethod
+    def _escape_attr(value: str) -> str:
+        return escape(value, {'"': "&quot;"})
+
     def _write_symbol_definitions(self, fs_map: ParadigmFeatureMap) -> str:
         symbols: OrderedDict[str, None] = OrderedDict()
         for category_name in fs_map.paradigm_category_names:
@@ -166,13 +172,19 @@ class ApertiumMonodixWriter:
         lines = ["  <sdefs>\n"]
         for symbol in symbols:
             if symbol not in {"", "0", "any"}:
-                lines.append(f"    <sdef n=\"{escape(symbol)}\"/>\n")
+                lines.append(f"    <sdef n=\"{self._escape_attr(symbol)}\"/>\n")
         lines.append("  </sdefs>\n\n")
         return "".join(lines)
 
     def _collect_symbols_from_feature_structure(
         self, feature_structure: FeatureStructure, symbols: OrderedDict[str, None]
     ) -> None:
+        if self.feature_tag_converter is not None:
+            for tag in self.feature_tag_converter(feature_structure):
+                if tag:
+                    symbols.setdefault(tag, None)
+            return
+
         for value in (
             feature_structure.category,
             feature_structure.gender,
@@ -371,7 +383,7 @@ class ApertiumMonodixWriter:
         return "".join(lines)
 
     def _write_single_paradigm_definition(self, pardef: GeneratedPardef) -> str:
-        lines = [f"    <pardef n=\"{escape(pardef.pardef_name)}\">\n"]
+        lines = [f"    <pardef n=\"{self._escape_attr(pardef.pardef_name)}\">\n"]
         word_forms = pardef.paradigm.word_forms
         fs_entries = list(pardef.feature_structures.entries)
         form_count = min(len(word_forms), len(fs_entries))
@@ -399,6 +411,13 @@ class ApertiumMonodixWriter:
         return "".join(lines)
 
     def _generate_tags_from_feature_structure(self, feature_structure: FeatureStructure) -> str:
+        if self.feature_tag_converter is not None:
+            return "".join(
+                f"<s n=\"{self._escape_attr(tag)}\"/>"
+                for tag in self.feature_tag_converter(feature_structure)
+                if tag
+            )
+
         tags: list[str] = []
         for value in (
             feature_structure.category,
@@ -460,7 +479,7 @@ class ApertiumMonodixWriter:
     @staticmethod
     def _add_tag(parts: list[str], value: str | None) -> None:
         if value and value not in {"0", "any"}:
-            parts.append(f"<s n=\"{escape(value)}\"/>")
+            parts.append(f"<s n=\"{ApertiumMonodixWriter._escape_attr(value)}\"/>")
 
     def _write_main_section(self, lexicon: list[LexiconEntry]) -> str:
         lines = ["  <section id=\"main\" type=\"standard\">\n"]
@@ -474,7 +493,9 @@ class ApertiumMonodixWriter:
             if pardef_name is None:
                 continue
             lines.append(
-                f"    <e lm=\"{escape(entry.lemma)}\"><i>{escape(entry.stem)}</i><par n=\"{escape(pardef_name)}\"/></e>\n"
+                f"    <e lm=\"{self._escape_attr(entry.lemma)}\">"
+                f"<i>{escape(entry.stem)}</i>"
+                f"<par n=\"{self._escape_attr(pardef_name)}\"/></e>\n"
             )
         lines.append("  </section>\n")
         return "".join(lines)

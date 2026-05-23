@@ -2,10 +2,10 @@
 
 This directory stores round-trip validation outputs for conversion workflows.
 
-Use the `validate-conversions` command to write a fresh run into a subdirectory, usually:
+Use the Python script wrapper to write a fresh run into a subdirectory, usually:
 
 ```bash
-bhaashik-morph validate-conversions --output-dir conversion-validation/latest
+uv run python scripts/validate_conversions.py --output-dir conversion-validation/latest
 ```
 
 Expected contents for each run:
@@ -27,4 +27,5 @@ See [DIRECTIONS.md](DIRECTIONS.md) for the detailed purpose and fidelity expecta
 validation path.
 
 Treat `latest/` as the most recent run and keep older runs in sibling directories when you need
-to compare conversion behavior over time.
+to compare conversion behavior over time. The installed executable remains a later packaging
+target; these docs intentionally prefer the Python script entry point.

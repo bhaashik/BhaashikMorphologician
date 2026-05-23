@@ -141,17 +141,34 @@ bhaashik-morph export-morph-ranker-csv reports/morph-ranking.jsonl reports/morph
 UniMorph TSV export is also exposed through:
 
 ```bash
-bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/HindiUniMorph.toml
+uv run python scripts/export_unimorph.py --output output/unimorph.tsv --feature-mapping mappings/HindiUniMorph.toml
 ```
 
 The `--feature-mapping` file is a TOML label map that lets UniMorph export target a specific schema
 instead of the default pass-through bundle labels.
 `mappings/HindiUniMorph.toml` is the ready-to-use Hindi preset; `mappings/UniMorph.template.toml`
 remains the editable starting point for new schemas.
+For now, the Python script wrapper is the primary documented entry point. The installed
+`bhaashik-morph` executable is a later packaging target once the library surface is stable.
 
 Conversion validation runs are archived under `conversion-validation/`, with `latest/` reserved for
 the most recent output from `validate-conversions`. Detailed path-by-path notes live in
-`conversion-validation/DIRECTIONS.md`.
+`conversion-validation/DIRECTIONS.md`. The validation docs should prefer
+`uv run python scripts/validate_conversions.py` as the primary invocation.
+
+Morphology summary runs are archived under `reports/morphology-summary/`, with the primary
+documented invocation being `uv run python scripts/summarize_custom_morphology.py --input-root input
+--output-dir reports/morphology-summary/custom/latest`. The current summary starts with the
+custom AF-style notation for Bhojpuri, Maithili, and Magahi, then adds a corpus-wide comparison
+section across those three languages. The report also includes observed token POS tags and chunk
+labels, which is where verbs and function words are visible in this corpus. Use `--aggregate-only`
+when you want just the corpus-wide comparison without the per-language blocks. The report shape is
+intended to generalize later to Hindi monodix and UD notation.
+
+The same wrapper also accepts `--summary-source paradigms` for the `.p` paradigm inventory under
+`input/paradigms/`. That mode is the one to use when you want the non-`Noun*` paradigm templates,
+including `hE.p`, `hE_e.p`, `hE_e1.p`, and the rest of the verbal, auxiliary, pronoun, and
+other function-word templates rather than the AF corpus view.
 
 A small scripted workflow is available at `scripts/ml_ranker_workflow.py` and can be run as:
 
@@ -183,10 +200,11 @@ The ML runner templates are `configs/morph-train.template.toml` and `configs/mor
 
 | Extra | Purpose |
 |-------|---------|
+| `transliteration` | indic-transliteration for WX/native-script conversion |
 | `fst` | Pynini exact-FST backend for `MonodixRuntime` |
 | `desktop` | PySide6 UI |
 | `bundle` | PyInstaller for standalone desktop client |
-| `dev` | pytest + ruff |
+| `dev` | pytest + ruff + transliteration test dependency |
 | `ml` | Torch/Transformers ranking and disambiguation scaffolding |
 
 Guards in code: `fst/` imports exact-FST backends lazily; `ui/` requires PySide6; skip `test_desktop_build.py` if PyInstaller is absent.

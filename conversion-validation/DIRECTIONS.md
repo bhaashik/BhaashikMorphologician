@@ -1,11 +1,13 @@
 # Conversion Validation Directions
 
-This document describes the round-trip validation paths used by `validate-conversions`.
+This document describes the round-trip validation paths used by
+`uv run python scripts/validate_conversions.py`.
 The goal is to check that the notation converters preserve the intended information when
 they are composed in both directions.
 
 Validation runs are written under `conversion-validation/`, with `latest/` reserved for the
 most recent run and sibling directories used for archived runs.
+The installed executable is intentionally treated as a later distribution target.
 
 ## 1. Custom Monodix -> Hindi Monodix -> Custom Monodix
 

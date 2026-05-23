@@ -36,4 +36,3 @@ def test_morph_django_bridge_page_context_is_structured() -> None:
     assert "runtime_preview" in context
     assert "hindi_tagset" in context
     assert "routes" in context
-

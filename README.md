@@ -70,7 +70,7 @@ bhaashik-morph build-monodix --config configs/my-build.toml
 The same loaded morphology bundle can also be exported as UniMorph TSV:
 
 ```bash
-bhaashik-morph export-unimorph --output output/unimorph.tsv --feature-mapping mappings/HindiUniMorph.toml
+uv run python scripts/export_unimorph.py --output output/unimorph.tsv --feature-mapping mappings/HindiUniMorph.toml
 ```
 
 This uses the same feature structures, paradigms, and lexicon inputs as the monodix builder,
@@ -78,6 +78,8 @@ but writes a tab-separated UniMorph diagnostic export instead of a `.dix` file.
 The `--feature-mapping` file lets you replace the default pass-through labels with a
 schema-specific UniMorph label map. `mappings/HindiUniMorph.toml` is the ready-to-use Hindi
 preset; `mappings/UniMorph.template.toml` remains the editable starting point for new schemas.
+For now, the Python script wrapper is the preferred way to run this workflow. The installed
+`bhaashik-morph` executable remains a later packaging target once the library surface is stable.
 
 ## Conversion Validation
 
@@ -86,7 +88,7 @@ CLI command that writes validation artifacts into `conversion-validation/`, and 
 archive location for future validation runs:
 
 ```bash
-bhaashik-morph validate-conversions \
+uv run python scripts/validate_conversions.py \
   --custom-source tests/fixtures/sample_af_input.txt \
   --hindi-dix input/hindi/apertium-hin.hin.dix \
   --output-dir conversion-validation/latest
@@ -106,16 +108,72 @@ UD/UniMorph subset. The command writes a summary JSON, a markdown summary, and p
 artifacts into `conversion-validation/latest/` by default. Future validation runs should be stored in
 sibling subdirectories under `conversion-validation/`, with a short README and the generated summary
 artifacts preserved alongside each run. The validation command uses the Hindi UniMorph preset by
-default, so the round-trip checks line up with the Hindi-specific export mapping.
+default, so the round-trip checks line up with the Hindi-specific export mapping. The Python script
+wrapper is the primary documented entry point; the installed executable stays secondary for later
+distribution.
 
 Detailed notes for each validation direction live in
 [conversion-validation/DIRECTIONS.md](conversion-validation/DIRECTIONS.md).
+
+## Morphology Summary
+
+For a linguist-facing summary of the tracked Bhojpuri, Maithili, and Magahi custom morphology,
+use the Python script wrapper:
+
+```bash
+uv run python scripts/summarize_custom_morphology.py \
+  --input-root input \
+  --output-dir reports/morphology-summary/custom/latest
+
+uv run python scripts/summarize_custom_morphology.py \
+  --summary-source paradigms \
+  --input-root input/paradigms \
+  --output-dir reports/morphology-summary/paradigms/latest
+```
+
+The generated report stays in `reports/morphology-summary/`, with the detailed archive guidance
+documented in [reports/morphology-summary/README.md](reports/morphology-summary/README.md).
+The summary starts with the custom AF-style notation, adds a corpus-wide comparison across the
+three languages, and is organized so later notations such as Hindi monodix and UD can reuse the
+same reporting shape. Use `--aggregate-only` when you want only the corpus-wide comparison section
+without the per-language detail blocks and files.
+The corpus-wide comparison now also surfaces the observed token POS tags and chunk labels, which
+is where verbs, auxiliaries, adpositions, pronouns, conjunctions, and other function-word classes
+show up in these corpora.
+Use `--summary-source paradigms` when you want the `.p` paradigm inventory instead of the AF
+corpus view. That mode covers the non-`Noun*` paradigm templates, including `hE.p`, `hE_e.p`,
+`hE_e1.p`, and the rest of the verbal, auxiliary, pronoun, and function-word template files.
 
 ## Hindi Notation Tools
 
 Verified Hindi/Apertium tag inventory is available in:
 
 - [apertium-hin.hin.dix](input/hindi/apertium-hin.hin.dix)
+
+To build Bhojpuri, Maithili, and Magahi monodix files whose analysis tags are compatible with the
+Hindi monodix tag inventory, use:
+
+```bash
+uv run python scripts/build_hindi_compatible_monodix.py \
+  --feature-source ../ApertiumDataCreator \
+  --output-dir output/hindi-compatible
+```
+
+The workflow writes one `.dix` per language plus `summary.md` and `summary.json`. Project-extension
+tags that are absent from the Hindi reference tagset are dropped by default so the generated `sdefs`
+stay inside the Hindi inventory. Empty-lemma lexicon rows are skipped because Apertium `lt-comp`
+rejects entries whose compiled left side is empty.
+
+To create a Devanagari copy of one generated WX dictionary, run:
+
+```bash
+uv run bhaashik-morph convert-monodix-script \
+  output/hindi-compatible/bhojpuri-hindi-compatible.dix \
+  output/hindi-compatible/bhojpuri-hindi-compatible-deva.dix \
+  Devanagari
+```
+
+Repeat with `maithili` or `magahi` in the file names for the other dictionaries.
 
 Useful commands:
 
@@ -268,7 +326,8 @@ desktop packaging to `BhaashikPyClient`.
 
 ## UV And Packaging
 
-This project is set up so that `uv` can manage separate extras for finite-state and desktop use.
+This project is set up so that `uv` can manage separate extras for script conversion,
+finite-state, and desktop use.
 
 Suggested setup:
 
@@ -280,10 +339,11 @@ UV_CACHE_DIR=/tmp/uv-cache uv run bhaashik-morph-ui
 
 Current extras:
 
+- `transliteration`: installs `indic-transliteration` for WX/native-script conversion
 - `fst`: installs `pynini` for the exact FST backend
 - `desktop`: installs `PySide6`
 - `bundle`: installs `PyInstaller`
-- `dev`: installs `pytest`, `ruff`, and development tooling
+- `dev`: installs `pytest`, `ruff`, `indic-transliteration`, and development tooling
 - `ml`: installs `torch`, `transformers`, `datasets`, and related ranking dependencies
 
 For desktop distribution, the project now has the correct script entry points and dependency

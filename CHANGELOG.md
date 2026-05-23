@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Added a Hindi-compatible BMM monodix build workflow that generates Bhojpuri, Maithili, and Magahi
+  `.dix` files with analysis tags constrained to the Hindi monodix tag inventory.
+- Added Devanagari Hindi-compatible BMM monodix outputs and preserved XML entities during
+  WX-to-Devanagari monodix conversion.
+- Added a `transliteration` optional dependency extra and included `indic-transliteration` in the
+  `dev` extra so WX/native-script conversion tests run after a fresh `uv sync --extra dev`.
+- Added a custom morphology summary script for Bhojpuri, Maithili, and Magahi at
+  `scripts/summarize_custom_morphology.py` with a corpus-wide comparison report under
+  `reports/morphology-summary/`, plus an `--aggregate-only` mode for corpus-only output and
+  surface-POS/chunk inventories for verbs and function words.
+- Added a `--summary-source paradigms` mode for `.p` paradigm inventories, focused on verb,
+  auxiliary, pronoun, and other non-`Noun*` template files, including `hE.p`, `hE_e.p`, and
+  `hE_e1.p`.
 - Added a Hindi-specific UniMorph preset at `mappings/HindiUniMorph.toml` and wired the validation
   suite to use it by default.
 - Added a `validate-conversions` command and the `bhaashik.morph.val` conversion-validation module.
