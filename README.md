@@ -144,6 +144,44 @@ Use `--summary-source paradigms` when you want the `.p` paradigm inventory inste
 corpus view. That mode covers the non-`Noun*` paradigm templates, including `hE.p`, `hE_e.p`,
 `hE_e1.p`, and the rest of the verbal, auxiliary, pronoun, and function-word template files.
 
+## Aligned Mapping Reports
+
+The aligned-word corpora under
+`/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/BhaashikLowsResLangTrans/output/final-cleaned/word-aligned`
+can be turned into report-style mapping tables with the new CLI commands.
+
+Quickstart:
+
+```bash
+bhaashik-morph extract-verb-lemma-mapping --config configs/verb-lemma-mapping.template.toml
+bhaashik-morph extract-function-suffix-mapping --config configs/function-suffix-mapping.template.toml
+```
+
+The verb-lemma report writes a combined summary under `reports/verb-lemma-mapping/latest/` and
+per-pair outputs under `reports/aligned-mappings/{bho-hin,mai-hin,mag-hin}/`.
+
+Common usage scenario:
+
+1. Run `extract-verb-lemma-mapping` first when you want inflectional evidence from the aligned
+   corpora, with bidirectional confidence values for source-to-target and target-to-source pairs.
+2. Inspect the pair-specific `summary.md` files in `reports/aligned-mappings/` to review the
+   highest-support verb-lemma correspondences.
+3. Run `extract-function-suffix-mapping` when you want the Morfessor-based Hindi function-word
+   and suffix report for the same aligned corpus family.
+
+The detailed walkthrough lives in [docs/aligned-mappings.md](docs/aligned-mappings.md), and the
+pair-report archive instructions live in
+[reports/aligned-mappings/README.md](reports/aligned-mappings/README.md).
+If you are setting up a fresh environment for the Morfessor-backed report, install the aligned
+mapping extra with `uv sync --extra aligned-mapping`.
+
+Detailed command help is available from:
+
+```bash
+bhaashik-morph extract-verb-lemma-mapping --help
+bhaashik-morph extract-function-suffix-mapping --help
+```
+
 ## Hindi Notation Tools
 
 Verified Hindi/Apertium tag inventory is available in:

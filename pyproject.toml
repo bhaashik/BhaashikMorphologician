@@ -25,6 +25,9 @@ bhaashik-morph-ui = "bhaashik.morph.ui.app:main"
 transliteration = [
   "indic-transliteration>=2.3",
 ]
+aligned-mapping = [
+  "morfessor>=2.0",
+]
 fst = [
   "pynini>=2.1",
 ]

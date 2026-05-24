@@ -1,0 +1,13 @@
+# Template config for the verb-lemma aligned-mapping report.
+#
+# The CLI command is:
+#   bhaashik-morph extract-verb-lemma-mapping --config configs/verb-lemma-mapping.toml
+
+data_root = "/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/BhaashikLowsResLangTrans/output/final-cleaned/word-aligned"
+output_dir = "reports/verb-lemma-mapping/latest"
+aligned_mappings_dir = "reports/aligned-mappings"
+aligner_src = "/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/BhaashikPyAlign/src"
+roots = ["6-scheduled-all-pairs", "8-lowres-langs-to-hin", "hin-to-8-lowres-langs"]
+lowres_langs = ["bho", "mai", "mag"]
+max_workers = 8
+chunk_size = 48

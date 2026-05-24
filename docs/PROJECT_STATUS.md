@@ -1,6 +1,6 @@
 # BhaashikMorphologician Project Status
 
-Last reviewed: 2026-05-22
+Last reviewed: 2026-05-24
 
 This file is a living status summary for the Python port of the sibling Java project
 `../ApertiumDataCreator`. Update it when the port-closure assessment, verification baseline,
@@ -22,6 +22,10 @@ The current practical assessment is:
   Bhojpuri, Maithili, and Magahi.
 - Phase 7-style generalization work is already in progress, especially UniMorph export,
   conversion validation, reporting, and disambiguation/ranker scaffolding.
+- Aligned-mapping reporting is now exposed as CLI commands that write per-pair verb-lemma
+  outputs under `reports/aligned-mappings/` and Morfessor-based function/suffix summaries under
+  `reports/morfessor-function-suffix/`. The workflows now have dedicated quickstart docs and TOML
+  templates under `docs/aligned-mappings.md` and `configs/`.
 
 ## Verification Baseline
 

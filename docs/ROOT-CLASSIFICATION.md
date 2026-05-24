@@ -42,6 +42,8 @@ These roots belong to the current supported Morph surface:
   - current audit and comparison reports
   - `morphology-summary/`
     - linguist-facing morphology summaries and archives
+  - `aligned-mappings/`
+    - per-language-pair verb-lemma mapping reports and aligned-corpus archive notes
 - `conversion-validation/`
   - current and archived conversion-validation outputs
 - `README.md`

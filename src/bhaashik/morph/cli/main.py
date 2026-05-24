@@ -47,6 +47,8 @@ from bhaashik.morph.notation import (
     parse_feature_bundle,
     parse_tag_bundle,
 )
+from bhaashik.morph.reports.function_suffix_mapping import summarize_function_suffix_mapping
+from bhaashik.morph.reports.verb_lemma_mapping import summarize_verb_lemma_mapping
 from bhaashik.morph.util.mappings import (
     DEFAULT_MAPPINGS_DIR,
     coverage_report,
@@ -578,6 +580,183 @@ def cmd_export_unimorph(
 
     rprint("[bold green]=== UniMorph Export Summary ===[/bold green]")
     rprint(f"Output: {output_path}")
+
+
+# ---------------------------------------------------------------------------
+# Aligned mapping reports
+# ---------------------------------------------------------------------------
+
+
+@app.command("extract-function-suffix-mapping")
+def cmd_extract_function_suffix_mapping(
+    config: Optional[Path] = typer.Option(None, "--config", help="Optional TOML config file"),
+    data_root: Optional[Path] = typer.Option(
+        None,
+        help="Root directory containing final-cleaned word-aligned subdirectories.",
+    ),
+    output_dir: Optional[Path] = typer.Option(
+        None,
+        help="Directory where the combined Morfessor mapping report will be written.",
+    ),
+    aligner_src: Optional[Path] = typer.Option(
+        None,
+        help="Path to BhaashikPyAlign/src so the .A3.final reader API can be imported.",
+    ),
+    roots: list[str] | None = typer.Option(
+        None,
+        "--roots",
+        help="Aligned-data roots to scan under the data root.",
+    ),
+    max_epochs: int | None = typer.Option(None, help="Maximum Morfessor training epochs per language."),
+    max_suffix_graphemes: int | None = typer.Option(
+        None,
+        help="Maximum grapheme length for a Morfessor suffix candidate.",
+    ),
+    min_function_freq: int | None = typer.Option(
+        None,
+        help="Minimum Hindi token frequency before short tokens are treated as function-word candidates.",
+    ),
+    max_workers: int | None = typer.Option(
+        None,
+        help="Maximum worker processes used while parsing alignment files.",
+    ),
+    chunk_size: int | None = typer.Option(
+        None,
+        help="Number of alignment files assigned to each worker chunk.",
+    ),
+) -> None:
+    """Train Morfessor on aligned corpora and extract Hindi function-word/suffix mappings."""
+    cfg = load_config(config) if config else {}
+    _data_root = Path(
+        resolve_setting(
+            data_root,
+            cfg,
+            "data_root",
+            "/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/"
+            "BhaashikLowsResLangTrans/output/final-cleaned/word-aligned",
+        )
+    )
+    _output_dir = Path(resolve_setting(output_dir, cfg, "output_dir", "reports/morfessor-function-suffix/latest"))
+    _aligner_src = Path(
+        resolve_setting(
+            aligner_src,
+            cfg,
+            "aligner_src",
+            "/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/BhaashikPyAlign/src",
+        )
+    )
+    _roots = tuple(
+        resolve_setting(
+            roots,
+            cfg,
+            "roots",
+            ["6-scheduled-all-pairs", "8-lowres-langs-to-hin", "hin-to-8-lowres-langs"],
+        )
+    )
+    _max_epochs = int(resolve_setting(max_epochs, cfg, "max_epochs", 1))
+    _max_suffix_graphemes = int(resolve_setting(max_suffix_graphemes, cfg, "max_suffix_graphemes", 4))
+    _min_function_freq = int(resolve_setting(min_function_freq, cfg, "min_function_freq", 25))
+    _max_workers = int(resolve_setting(max_workers, cfg, "max_workers", 8))
+    _chunk_size = int(resolve_setting(chunk_size, cfg, "chunk_size", 48))
+
+    report = summarize_function_suffix_mapping(
+        data_root=_data_root,
+        output_dir=_output_dir,
+        aligner_src=_aligner_src,
+        roots=_roots,
+        max_epochs=_max_epochs,
+        max_suffix_graphemes=_max_suffix_graphemes,
+        min_function_freq=_min_function_freq,
+        max_workers=_max_workers,
+        chunk_size=_chunk_size,
+    )
+    report.write()
+    rprint(json.dumps(report.to_summary_dict(), indent=2, ensure_ascii=False))
+
+
+@app.command("extract-verb-lemma-mapping")
+def cmd_extract_verb_lemma_mapping(
+    config: Optional[Path] = typer.Option(None, "--config", help="Optional TOML config file"),
+    data_root: Optional[Path] = typer.Option(
+        None,
+        help="Root directory containing final-cleaned word-aligned subdirectories.",
+    ),
+    output_dir: Optional[Path] = typer.Option(
+        None,
+        help="Directory where the combined verb-lemma report will be written.",
+    ),
+    aligned_mappings_dir: Optional[Path] = typer.Option(
+        None,
+        help="Base directory where per-language-pair report folders will be written.",
+    ),
+    aligner_src: Optional[Path] = typer.Option(
+        None,
+        help="Path to BhaashikPyAlign/src so the .A3.final reader API can be imported.",
+    ),
+    roots: list[str] | None = typer.Option(
+        None,
+        "--roots",
+        help="Aligned-data roots to scan under the data root.",
+    ),
+    lowres_langs: list[str] | None = typer.Option(
+        None,
+        "--lowres-langs",
+        help="Lowres languages to include in the extraction.",
+    ),
+    max_workers: int | None = typer.Option(
+        None,
+        help="Maximum worker processes used while parsing alignment files.",
+    ),
+    chunk_size: int | None = typer.Option(
+        None,
+        help="Number of alignment files assigned to each worker chunk.",
+    ),
+) -> None:
+    """Extract bidirectional verb-lemma correspondences from aligned evidence corpora."""
+    cfg = load_config(config) if config else {}
+    _data_root = Path(
+        resolve_setting(
+            data_root,
+            cfg,
+            "data_root",
+            "/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/"
+            "BhaashikLowsResLangTrans/output/final-cleaned/word-aligned",
+        )
+    )
+    _output_dir = Path(resolve_setting(output_dir, cfg, "output_dir", "reports/verb-lemma-mapping/latest"))
+    _aligned_mappings_dir = Path(resolve_setting(aligned_mappings_dir, cfg, "aligned_mappings_dir", "reports/aligned-mappings"))
+    _aligner_src = Path(
+        resolve_setting(
+            aligner_src,
+            cfg,
+            "aligner_src",
+            "/data/projects/Bhaashik/Bhaashik-Projects-Shortlist/BhaashikPyAlign/src",
+        )
+    )
+    _roots = tuple(
+        resolve_setting(
+            roots,
+            cfg,
+            "roots",
+            ["6-scheduled-all-pairs", "8-lowres-langs-to-hin", "hin-to-8-lowres-langs"],
+        )
+    )
+    _lowres_langs = tuple(resolve_setting(lowres_langs, cfg, "lowres_langs", ["bho", "mai", "mag"]))
+    _max_workers = int(resolve_setting(max_workers, cfg, "max_workers", 8))
+    _chunk_size = int(resolve_setting(chunk_size, cfg, "chunk_size", 48))
+
+    report = summarize_verb_lemma_mapping(
+        data_root=_data_root,
+        output_dir=_output_dir,
+        aligner_src=_aligner_src,
+        roots=_roots,
+        lowres_langs=_lowres_langs if _lowres_langs else None,
+        max_workers=_max_workers,
+        chunk_size=_chunk_size,
+    )
+    report.write()
+    report.write_split_reports(_aligned_mappings_dir)
+    rprint(json.dumps(report.to_summary_dict(), indent=2, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------------------
